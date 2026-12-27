@@ -88,8 +88,10 @@ export function LandingHero({
       <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         {/* Centered Apple Editorial Headline Block */}
         <div className="mx-auto max-w-3xl text-center">
-          <div className="inline-flex items-center gap-2 rounded-full border border-(--lp-accent-border) bg-(--lp-accent-soft) px-3.5 py-1.5 text-xs font-bold text-(--lp-accent)">
+          <div className="inline-flex flex-wrap items-center justify-center gap-2 rounded-full border border-(--lp-accent-border) bg-(--lp-accent-soft) px-3.5 py-1.5 text-xs font-bold text-(--lp-accent)">
             <span>{isRtl ? '0% عمولة على الطلبات' : '0% order commission'}</span>
+            <span aria-hidden="true">·</span>
+            <span>{isRtl ? '10 قوالب لكل مجال' : '10 domain templates'}</span>
             <span aria-hidden="true">·</span>
             <span>{isRtl ? 'تفعيل خلال 5 دقائق' : 'Live in 5 minutes'}</span>
           </div>

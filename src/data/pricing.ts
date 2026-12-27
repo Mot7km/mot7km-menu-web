@@ -29,6 +29,7 @@ export const OPTION_A_PLANS: OptionAPricingPlan[] = [
     annualPrice: 0,
     popular: false,
     featuresAr: [
+      '3 قوالب سريعة مجاناً (نصي، قائمة، شبكة بسيطة)',
       'منيو رقمي تفاعلي بـ QR Code',
       'تعديل الأسعار وتوافر الأصناف لحظياً',
       'دعم كامل للغة العربية والإنجليزية',
@@ -36,6 +37,7 @@ export const OPTION_A_PLANS: OptionAPricingPlan[] = [
       'يظهر شريط دعائي صغير لـ Mot7km أسفل المنيو',
     ],
     featuresEn: [
+      '3 fast Free templates (Text, List, Simple Grid)',
       'Interactive QR digital menu',
       'Instant price & item availability updates',
       'Native Arabic & English bilingual support',
@@ -56,6 +58,7 @@ export const OPTION_A_PLANS: OptionAPricingPlan[] = [
     popular: false,
     featuresAr: [
       'كل مميزات باقة Free',
+      '6 قوالب (تشمل الكلاسيكي الشامل، QSR للبرجر، وجدول الأسعار)',
       'بدون شريط دعائي (سطر Powered by Mot7km هادئ فقط)',
       'منيو الطلب الذكي عبر واتساب + رقم الترابيزة تلقائياً',
       'سلايدر عروض مجدولة و Happy Hour بالفروع',
@@ -63,6 +66,7 @@ export const OPTION_A_PLANS: OptionAPricingPlan[] = [
     ],
     featuresEn: [
       'Everything in Free',
+      '6 templates (Classic, QSR Fast Food & Compact Table)',
       'No promo banner (quiet Powered by Mot7km footer only)',
       'Smart WhatsApp Menu cart with auto table detection',
       'Scheduled Happy Hour & branch-aware promo sliders',
@@ -84,6 +88,7 @@ export const OPTION_A_PLANS: OptionAPricingPlan[] = [
     popular: true,
     featuresAr: [
       'كل مميزات باقة Starter',
+      'كل الـ 10 قوالب (المطاعم و Fine Dining، الكافيهات، العصائر، والمخابز)',
       'White-label 100% (إزالة أي أثر لـ Mot7km تماماً)',
       'نظام Review Boost الذكي لزيادة تقييمات Google Maps',
       'تخصيص كامل للألوان والخطوط والهوية البصرية',
@@ -91,6 +96,7 @@ export const OPTION_A_PLANS: OptionAPricingPlan[] = [
     ],
     featuresEn: [
       'Everything in Starter',
+      'All 10 templates (Dining/Fine Dining, Cafe, Juice & Bakery)',
       '100% White-label (zero Mot7km branding anywhere)',
       'Dine-In Review Boost for Google Maps & private feedback',
       'Full custom colors, typography & brand identity',

@@ -27,6 +27,14 @@ export function LandingFaq({ onStartFreeClick }: LandingFaqProps) {
     },
     {
       q: isRtl
+        ? 'هل أستطيع تغيير قالب وتصميم المنيو بعد الإطلاق؟'
+        : 'Can I switch my menu template after launching?',
+      a: isRtl
+        ? 'بالتأكيد. يمكنك التبديل بين قوالب باقتك في أي وقت (مثل القالب النصي أو الشبكة أو الكافيه أو جدول الأسعار) بدون فقدان أي صنف أو سعر أو صورة — وتتغير الواجهة فوراً.'
+        : 'Yes. Switch between any templates included in your plan anytime (text, grid, cafe, price table, etc.) without losing a single item, price, or photo.',
+    },
+    {
+      q: isRtl
         ? 'هل يحتاج زبون المطعم إلى تحميل تطبيق؟'
         : 'Do my guests need to download an app?',
       a: isRtl

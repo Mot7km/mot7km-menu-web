@@ -68,6 +68,7 @@ export function LandingNavbar({ onScrollTo, onRequestDemo }: LandingNavbarProps)
   const sections = useMemo(
     () => [
       { id: 'how-it-works', label: isRtl ? 'كيف يعمل' : 'How It Works' },
+      { id: 'templates', label: isRtl ? 'القوالب' : 'Templates' },
       { id: 'features', label: t('features') },
       { id: 'clients', label: isRtl ? 'نماذج حية' : 'Live Menus' },
       { id: 'plans', label: t('plans') },

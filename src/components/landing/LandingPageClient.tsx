@@ -8,6 +8,7 @@ import {
   LANDING_NAV_OFFSET,
   LandingHero,
   LandingProductStage,
+  LandingTemplates,
   LandingFeatures,
   LandingFeaturedMenus,
   LandingPricing,
@@ -75,6 +76,11 @@ export function LandingPageClient() {
         />
 
         <LandingProductStage />
+
+        <LandingTemplates
+          onStartFreeClick={() => handleOpenRegister('free', 'monthly')}
+          onPlansClick={() => handleScrollTo('plans')}
+        />
 
         <LandingFeatures />
 
