@@ -24,17 +24,16 @@ export function ViewMoreButton({
     <button
       onClick={onClick}
       className={`
-        group flex items-center justify-center gap-2 w-full rounded-full
-        text-sm font-semibold cursor-pointer
-        transition-all duration-300 ease-out
-        hover:scale-[1.01] active:scale-[0.98]
+        focus-ring group flex items-center justify-center gap-2 w-full rounded-full
+        text-sm font-semibold cursor-pointer min-h-11
+        transition-[background-color,transform] duration-200 ease-out
+        active:scale-[0.98]
         ${
           isProduct
-            ? 'py-3.5 px-6 text-(--color-text-on-primary) animate-gradient-shift'
+            ? 'py-3 px-6 bg-(--color-primary) hover:bg-(--color-primary-dark) text-(--color-text-on-primary)'
             : 'py-2.5 px-4 text-(--color-primary) bg-(--color-primary-50) border border-(--color-primary-100) hover:bg-(--color-primary-100)'
         }
       `}
-      style={isProduct ? { background: 'var(--gradient-primary)', backgroundSize: '200% 200%' } : undefined}
     >
       <span>{label}</span>
       <ChevronDown size={16} className="transition-transform duration-300 group-hover:translate-y-0.5" />

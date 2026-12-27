@@ -90,9 +90,10 @@ export function ReviewBoostPrompt() {
                   setShowNudgeToast(false);
                   setIsModalOpen(true);
                 }}
-                className="mt-1 text-[11px] font-extrabold text-(--color-primary) hover:underline cursor-pointer"
+                className="focus-ring mt-1 inline-flex items-center gap-1 rounded text-xs font-extrabold text-(--color-primary) hover:underline cursor-pointer"
               >
-                {isRTL ? 'قيّم تجربتك الآن ⭐' : 'Rate us now ⭐'}
+                <Star size={12} className="fill-current" />
+                <span>{isRTL ? 'قيّم تجربتك الآن' : 'Rate us now'}</span>
               </button>
             </div>
             <button

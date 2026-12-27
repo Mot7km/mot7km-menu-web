@@ -35,11 +35,12 @@ export function AddToCartBar({
   return (
     <div
       className={`fixed ${bottomOffsetClass} left-0 right-0 z-40 
-        bg-(--color-surface)/85 backdrop-blur-xl 
+        bg-(--color-surface)/92 backdrop-blur-xl 
         border-t border-(--color-border)/60 
         p-4 sm:p-5 md:p-6 
         shadow-[0_-20px_60px_rgba(0,0,0,0.12)] 
         animate-slide-up`}
+      style={{ paddingBottom: 'max(1rem, env(safe-area-inset-bottom, 0px))' }}
     >
       <div className="max-w-4xl mx-auto flex flex-wrap items-center justify-between gap-3 md:gap-4">
         <div className="flex items-center gap-3">
@@ -91,17 +92,17 @@ export function AddToCartBar({
             </div>
 
             <button
+              type="button"
               onClick={onAddToCart}
-              className="flex items-center gap-2 
-                bg-linear-to-r from-(--color-primary) to-(--color-accent) 
+              className="focus-ring flex min-h-12 items-center gap-2 
+                bg-(--color-primary) hover:bg-(--color-primary-dark)
                 text-(--color-on-primary) font-bold 
                 px-5 sm:px-7 py-3 sm:py-3.5 
                 rounded-full 
                 shadow-(--shadow-card) 
                 hover:shadow-(--shadow-card-hover) 
-                hover:-translate-y-1 
                 active:scale-95 
-                transition-all duration-300 
+                transition-[background-color,transform,box-shadow] duration-200 
                 cursor-pointer"
             >
               <ShoppingBag size={20} className="sm:size-5.5" />

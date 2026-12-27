@@ -32,7 +32,7 @@ export interface ResolvedColorPalette {
  * Aligned with the Mot7km design system specification.
  */
 export const DEFAULT_LIGHT_PALETTE: ResolvedColorPalette = {
-  primary: "#2B9FD9",
+  primary: "#0B6FA4",
   onPrimary: "#FFFFFF",
   secondary: "#0B529E",
   onSecondary: "#FFFFFF",
@@ -40,9 +40,9 @@ export const DEFAULT_LIGHT_PALETTE: ResolvedColorPalette = {
   surface: "#FFFFFF",
   surfaceSubtle: "#F1F5F9",
   textPrimary: "#0F172A",
-  textSecondary: "#64748B",
+  textSecondary: "#475569",
   border: "#E2E8F0",
-  accent: "#10B981",
+  accent: "#047857",
 };
 
 /**
@@ -50,15 +50,15 @@ export const DEFAULT_LIGHT_PALETTE: ResolvedColorPalette = {
  * Aligned with the Mot7km design system specification.
  */
 export const DEFAULT_DARK_PALETTE: ResolvedColorPalette = {
-  primary: "#3DA9E0",
-  onPrimary: "#FFFFFF",
+  primary: "#38BDF8",
+  onPrimary: "#0F172A",
   secondary: "#1E6BB8",
   onSecondary: "#F8FAFC",
   background: "#0B0F19",
   surface: "#151C2C",
   surfaceSubtle: "#1E293B",
   textPrimary: "#F8FAFC",
-  textSecondary: "#94A3B8",
+  textSecondary: "#CBD5E1",
   border: "#1E293B",
   accent: "#34D399",
 };
@@ -69,11 +69,11 @@ export const DEFAULT_DARK_PALETTE: ResolvedColorPalette = {
  */
 export const FUNCTIONAL_COLORS = {
   light: {
-    danger: "#EF4444",
-    error: "#EF4444",
-    success: "#10B981",
-    warning: "#F59E0B",
-    info: "#3B82F6",
+    danger: "#DC2626",
+    error: "#DC2626",
+    success: "#047857",
+    warning: "#D97706",
+    info: "#2563EB",
     shimmer: "rgba(0, 0, 0, 0.06)",
   },
   dark: {
@@ -212,8 +212,8 @@ export function contrast(first: string, second: string): number {
 }
 
 export function contrastText(background: string): string {
-  return contrast(background, "#000000") >= contrast(background, "#FFFFFF")
-    ? "#000000"
+  return contrast(background, "#0F172A") >= contrast(background, "#FFFFFF")
+    ? "#0F172A"
     : "#FFFFFF";
 }
 
@@ -270,14 +270,15 @@ export function resolvePalette(
   const textSecondary = getValidHex(input.textSecondary, fallback.textSecondary);
   const border = getValidHex(input.border, fallback.border);
 
-  // If onPrimary/onSecondary provided by backend, respect them.
-  // Otherwise calculate optimal contrast based on background luminance.
-  const onPrimary = input.onPrimary && normalizeHex(input.onPrimary)
-    ? `#${normalizeHex(input.onPrimary)}`
+  // Guarantee WCAG AA readability (>= 4.5:1) when backend supplies a low-contrast onPrimary/onSecondary
+  const rawOnPrimary = input.onPrimary && normalizeHex(input.onPrimary) ? `#${normalizeHex(input.onPrimary)}` : null;
+  const onPrimary = rawOnPrimary && contrast(primary, rawOnPrimary) >= 4.5
+    ? rawOnPrimary
     : contrastText(primary);
 
-  const onSecondary = input.onSecondary && normalizeHex(input.onSecondary)
-    ? `#${normalizeHex(input.onSecondary)}`
+  const rawOnSecondary = input.onSecondary && normalizeHex(input.onSecondary) ? `#${normalizeHex(input.onSecondary)}` : null;
+  const onSecondary = rawOnSecondary && contrast(secondary, rawOnSecondary) >= 4.5
+    ? rawOnSecondary
     : contrastText(secondary);
 
   return {
@@ -435,8 +436,8 @@ export function generateThemeVariables(input?: ThemePaletteInput) {
     // Typography & Content
     "--color-text-primary": light.textPrimary,
     "--color-text-secondary": light.textSecondary,
-    "--color-text-muted": mixHex(light.textSecondary, light.background, 0.3),
-    "--color-text-light": mixHex(light.textSecondary, light.background, 0.55),
+    "--color-text-muted": mixHex(light.textSecondary, light.background, 0.1),
+    "--color-text-light": mixHex(light.textSecondary, light.background, 0.4),
 
     // Lines & Borders
     "--color-border": light.border,
@@ -447,8 +448,13 @@ export function generateThemeVariables(input?: ThemePaletteInput) {
     "--color-danger": FUNCTIONAL_COLORS.light.danger,
     "--color-error": FUNCTIONAL_COLORS.light.error,
     "--color-success": FUNCTIONAL_COLORS.light.success,
+    "--color-success-dark": "#065F46",
     "--color-warning": FUNCTIONAL_COLORS.light.warning,
+    "--color-warning-dark": "#B45309",
     "--color-info": FUNCTIONAL_COLORS.light.info,
+    "--color-whatsapp": "#047857",
+    "--color-whatsapp-hover": "#065F46",
+    "--color-on-whatsapp": "#FFFFFF",
     "--color-shimmer": FUNCTIONAL_COLORS.light.shimmer,
 
     // Gradients
@@ -459,6 +465,9 @@ export function generateThemeVariables(input?: ThemePaletteInput) {
     "--gradient-subtle": `linear-gradient(135deg, ${withAlpha(light.primary, 0.08)}, transparent, ${withAlpha(light.accent, 0.08)})`,
 
     // Shadows
+    "--shadow-xs": "0 1px 2px rgba(15, 23, 42, 0.05)",
+    "--shadow-sm": "0 2px 8px -2px rgba(15, 23, 42, 0.08)",
+    "--shadow-md": "0 8px 24px -6px rgba(15, 23, 42, 0.12)",
     "--shadow-card": "0 4px 20px -4px rgba(0, 0, 0, 0.08)",
     "--shadow-card-hover": "0 12px 32px -8px rgba(0, 0, 0, 0.14)",
     "--shadow-glow": "0 4px 20px -4px rgba(0, 0, 0, 0.1)",
@@ -501,8 +510,8 @@ export function generateThemeVariables(input?: ThemePaletteInput) {
     // Typography & Content
     "--color-text-primary": dark.textPrimary,
     "--color-text-secondary": dark.textSecondary,
-    "--color-text-muted": mixHex(dark.textSecondary, dark.background, 0.35),
-    "--color-text-light": mixHex(dark.textSecondary, dark.background, 0.55),
+    "--color-text-muted": mixHex(dark.textSecondary, dark.background, 0.18),
+    "--color-text-light": mixHex(dark.textSecondary, dark.background, 0.45),
 
     // Lines & Borders
     "--color-border": dark.border,
@@ -513,8 +522,13 @@ export function generateThemeVariables(input?: ThemePaletteInput) {
     "--color-danger": FUNCTIONAL_COLORS.dark.danger,
     "--color-error": FUNCTIONAL_COLORS.dark.error,
     "--color-success": FUNCTIONAL_COLORS.dark.success,
+    "--color-success-dark": "#6EE7B7",
     "--color-warning": FUNCTIONAL_COLORS.dark.warning,
+    "--color-warning-dark": "#FCD34D",
     "--color-info": FUNCTIONAL_COLORS.dark.info,
+    "--color-whatsapp": "#047857",
+    "--color-whatsapp-hover": "#065F46",
+    "--color-on-whatsapp": "#FFFFFF",
     "--color-shimmer": FUNCTIONAL_COLORS.dark.shimmer,
 
     // Gradients
@@ -525,6 +539,9 @@ export function generateThemeVariables(input?: ThemePaletteInput) {
     "--gradient-subtle": `linear-gradient(135deg, ${withAlpha(dark.primary, 0.12)}, transparent, ${withAlpha(dark.accent, 0.1)})`,
 
     // Shadows
+    "--shadow-xs": "0 1px 2px rgba(0, 0, 0, 0.3)",
+    "--shadow-sm": "0 4px 12px -2px rgba(0, 0, 0, 0.35)",
+    "--shadow-md": "0 12px 32px -6px rgba(0, 0, 0, 0.5)",
     "--shadow-card": "0 8px 24px -4px rgba(0, 0, 0, 0.4)",
     "--shadow-card-hover": "0 16px 40px -8px rgba(0, 0, 0, 0.55)",
     "--shadow-glow": "0 8px 24px -4px rgba(0, 0, 0, 0.4)",
@@ -556,14 +573,21 @@ export function applyThemePalette(input?: ThemePaletteInput) {
   const lightCss = Object.entries(light).map(([k, v]) => `${k}:${v};`).join(' ');
   const darkCss = Object.entries(dark).map(([k, v]) => `${k}:${v};`).join(' ');
 
-  // 1. Inject or update the dynamic style element for :root and .dark
+  // Avoid clobbering SSR tenant tokens when initializing with no input
+  if (input === undefined && document.getElementById("tenant-theme-tokens")) {
+    return;
+  }
+
+  // Never remove/mutate React-owned #tenant-theme-tokens; higher specificity (html:root / html.dark)
+  // lets client theme updates take precedence cleanly without breaking route unmount.
+  // 1. Inject or update the dynamic style element for html:root and html.dark
   let styleEl = document.getElementById("mot7km-theme-styles") as HTMLStyleElement | null;
   if (!styleEl) {
     styleEl = document.createElement("style");
     styleEl.id = "mot7km-theme-styles";
     document.head.appendChild(styleEl);
   }
-  styleEl.textContent = `:root { ${lightCss} } .dark { ${darkCss} }`;
+  styleEl.textContent = `html:root { ${lightCss} } html.dark { ${darkCss} }`;
 
   // 2. Clear any inline style properties on documentElement so stylesheet takes precedence cleanly
   const root = document.documentElement;

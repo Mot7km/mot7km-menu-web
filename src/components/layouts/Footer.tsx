@@ -9,11 +9,21 @@ import { SocialLinkButton } from '@/components/icons';
 import { trackReferralClick } from '@/lib/analytics';
 import { buildReferralUrl } from './ViralPromoBanner';
 
-function formatTime(time24: string): string {
-  const [h, m] = time24.split(':').map(Number);
-  const suffix = h >= 12 ? 'PM' : 'AM';
-  const hour12 = h % 12 || 12;
-  return `${hour12}:${m.toString().padStart(2, '0')} ${suffix}`;
+function formatTime(time24: string, locale = 'en'): string {
+  if (!time24 || typeof time24 !== 'string') return '';
+  const parts = time24.split(':').map(Number);
+  if (parts.length < 2 || isNaN(parts[0]) || isNaN(parts[1])) return time24;
+  const date = new Date();
+  date.setHours(parts[0], parts[1], 0, 0);
+  try {
+    return new Intl.DateTimeFormat(locale, {
+      hour: 'numeric',
+      minute: '2-digit',
+      hour12: true,
+    }).format(date);
+  } catch {
+    return time24;
+  }
 }
 
 export const Footer = memo(function Footer() {
@@ -73,8 +83,8 @@ export const Footer = memo(function Footer() {
       <div className="absolute top-0 left-1/2 -translate-x-1/2 w-96 h-32 bg-(--color-primary)/5 blur-[60px] rounded-full pointer-events-none" />
 
       <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-10 sm:py-12">
-        {/* Grid layout */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 lg:gap-12 mb-8">
+        {/* Grid layout (matches actual 3 rendered columns) */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8 lg:gap-12 mb-8">
           {/* Column 1: Brand */}
           <div className="flex flex-col gap-3">
             <div className="flex items-center gap-2.5">
@@ -86,7 +96,7 @@ export const Footer = memo(function Footer() {
                 )}
               </div>
               <span
-                className="gradient-text text-xl font-extrabold tracking-tight"
+                className="text-xl font-extrabold tracking-tight text-(--color-text-primary)"
                 style={{ fontFamily: 'var(--font-display)' }}
               >
                 {brandName}
@@ -133,7 +143,7 @@ export const Footer = memo(function Footer() {
                 {todayHours && (
                   <div className="inline-flex items-center gap-2 text-sm text-(--color-text-secondary)">
                     <Clock size={14} className="text-(--color-warning) shrink-0" />
-                    <span>{formatTime(todayHours.open)} – {formatTime(todayHours.close)}</span>
+                    <span className="tabular-nums">{formatTime(todayHours.open, locale)} – {formatTime(todayHours.close, locale)}</span>
                   </div>
                 )}
               </div>
@@ -143,8 +153,8 @@ export const Footer = memo(function Footer() {
           {/* Column 4: Social */}
           {storeInfo.socials && storeInfo.socials.length > 0 && (
             <div className="flex flex-col gap-3">
-              <h4 className="font-bold text-sm text-(--color-text-primary) uppercase tracking-wider">
-                Social
+              <h4 className="font-bold text-sm text-(--color-text-primary)">
+                {t('header.socials')}
               </h4>
               <div className="flex items-center gap-2">
                 {storeInfo.socials.map((social) => (
@@ -188,8 +198,8 @@ export const Footer = memo(function Footer() {
               onClick={handleReferralClick}
               className="group inline-flex items-center gap-1.5 text-xs text-(--color-text-secondary) px-2.5 py-1 rounded-full border border-transparent hover:border-(--color-border) hover:bg-(--color-surface)/40 transition-opacity duration-200 cursor-pointer"
             >
-              <span>Powered by</span>
-              <span className="gradient-text font-bold">Mot7km</span>
+              <span>{isRTL ? 'مدعوم من' : 'Powered by'}</span>
+              <span className="font-bold text-(--color-primary)">Mot7km</span>
               <svg
                 xmlns="http://www.w3.org/2000/svg"
                 viewBox="0 0 24 24"

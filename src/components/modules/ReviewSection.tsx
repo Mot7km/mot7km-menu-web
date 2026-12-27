@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { useTranslations } from 'next-intl';
+import { useTranslations, useLocale } from 'next-intl';
 import { Review } from '@/data/menu';
 import ReviewCard from '@/components/features/ReviewCard';
 import ReviewForm from '@/components/features/WriteReview';
@@ -27,10 +27,12 @@ export default function ReviewSection({
   onAsyncReviewSubmit,
 }: ReviewSectionProps) {
   const t = useTranslations();
+  const isRTL = useLocale() === 'ar';
   const [submittedReviews, setSubmittedReviews] = useState<Review[]>([]);
   const [prevInitialReviews, setPrevInitialReviews] = useState(initialReviews);
   const [visibleCount, setVisibleCount] = useState(initialCount);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   if (initialReviews !== prevInitialReviews) {
     setPrevInitialReviews(initialReviews);
@@ -47,6 +49,7 @@ export default function ReviewSection({
 
   const handleReviewSubmit = async (data: { reviewer: string; rating: number; comment: string }) => {
     setIsSubmitting(true);
+    setSubmitError(null);
 
     try {
       if (onAsyncReviewSubmit) {
@@ -54,6 +57,7 @@ export default function ReviewSection({
         if (result && typeof result === 'object') {
           setSubmittedReviews((prev) => [result, ...prev]);
           onNewReview?.(result);
+          return true;
         } else if (result !== false) {
           const fallbackReview: Review = {
             reviewer: data.reviewer || 'Anonymous',
@@ -63,7 +67,14 @@ export default function ReviewSection({
           };
           setSubmittedReviews((prev) => [fallbackReview, ...prev]);
           onNewReview?.(fallbackReview);
+          return true;
         }
+        setSubmitError(
+          isRTL
+            ? 'تعذّر إرسال التقييم حالياً، يرجى المحاولة مرة أخرى.'
+            : 'Could not submit your review right now. Please try again.'
+        );
+        return false;
       } else {
         const newReview: Review = {
           reviewer: data.reviewer || 'Anonymous',
@@ -73,9 +84,15 @@ export default function ReviewSection({
         };
         setSubmittedReviews((prev) => [newReview, ...prev]);
         onNewReview?.(newReview);
+        return true;
       }
-    } catch (err) {
-      console.error('Failed to submit review:', err);
+    } catch {
+      setSubmitError(
+        isRTL
+          ? 'تعذّر إرسال التقييم حالياً، يرجى المحاولة مرة أخرى.'
+          : 'Could not submit your review right now. Please try again.'
+      );
+      return false;
     } finally {
       setIsSubmitting(false);
     }
@@ -155,6 +172,7 @@ export default function ReviewSection({
           onSubmit={handleReviewSubmit}
           initialName=""
           isLoading={isSubmitting}
+          errorMessage={submitError}
         />
       </div>
 

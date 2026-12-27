@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, memo } from 'react';
-import { useTranslations } from 'next-intl';
+import { useTranslations, useLocale } from 'next-intl';
 import { LayoutGrid, LayoutList, PackageOpen } from 'lucide-react';
 import { Product } from '@/data/menu';
 import { GridProductCard } from '@/components/features/ProductCards/GridProductCard';
@@ -27,6 +27,7 @@ function ProductSection({
   loading = false,
 }: ProductSectionProps) {
   const t = useTranslations();
+  const isRTL = useLocale() === 'ar';
   const [prevProducts, setPrevProducts] = useState(products);
   const [visibleCount, setVisibleCount] = useState(initialCount);
   const [layout, setLayout] = useState<'grid' | 'horizontal'>('grid');
@@ -116,24 +117,28 @@ function ProductSection({
           {/* Layout Toggle */}
           <div className="flex items-center rounded-full p-0.5 border border-(--color-border) bg-(--color-surface) shadow-sm">
             <button
+              type="button"
               onClick={() => setLayout('grid')}
-              className={`p-1.5 rounded-full transition-transform duration-200 cursor-pointer ${layout === 'grid'
+              aria-pressed={layout === 'grid'}
+              className={`focus-ring inline-flex h-10 w-10 items-center justify-center rounded-full transition-colors duration-200 cursor-pointer ${layout === 'grid'
                   ? 'bg-(--color-primary) text-(--color-text-on-primary) shadow-(--shadow-glow)'
-                  : 'text-(--color-text-muted) hover:text-(--color-primary) hover:bg-(--color-primary)/10'
+                  : 'text-(--color-text-secondary) hover:text-(--color-primary) hover:bg-(--color-primary)/10'
                 }`}
-              aria-label="Grid view"
-              title="Grid view"
+              aria-label={isRTL ? 'عرض شبكي' : 'Grid view'}
+              title={isRTL ? 'عرض شبكي' : 'Grid view'}
             >
               <LayoutGrid size={18} />
             </button>
             <button
+              type="button"
               onClick={() => setLayout('horizontal')}
-              className={`p-1.5 rounded-full transition-transform duration-200 cursor-pointer ${layout === 'horizontal'
+              aria-pressed={layout === 'horizontal'}
+              className={`focus-ring inline-flex h-10 w-10 items-center justify-center rounded-full transition-colors duration-200 cursor-pointer ${layout === 'horizontal'
                   ? 'bg-(--color-primary) text-(--color-text-on-primary) shadow-(--shadow-glow)'
-                  : 'text-(--color-text-muted) hover:text-(--color-primary) hover:bg-(--color-primary)/10'
+                  : 'text-(--color-text-secondary) hover:text-(--color-primary) hover:bg-(--color-primary)/10'
                 }`}
-              aria-label="Horizontal list view"
-              title="Horizontal list view"
+              aria-label={isRTL ? 'عرض أفقي' : 'Horizontal list view'}
+              title={isRTL ? 'عرض أفقي' : 'Horizontal list view'}
             >
               <LayoutList size={18} />
             </button>

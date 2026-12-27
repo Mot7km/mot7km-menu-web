@@ -116,12 +116,15 @@ export function CartOverlay() {
     <>
       {/* Floating Bottom Cart Bar */}
       {!isDrawerOpen && itemCount > 0 && (
-        <div className={`fixed ${barBottomClass} inset-x-0 z-40 px-3 sm:px-6 pointer-events-none`}>
+        <div
+          className={`fixed ${barBottomClass} inset-x-0 z-40 px-3 sm:px-6 pointer-events-none`}
+          style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
+        >
           <div className="mx-auto max-w-2xl pointer-events-auto">
             <button
               type="button"
               onClick={handleOpen}
-              className="w-full flex items-center justify-between gap-3 rounded-2xl bg-linear-to-r from-(--color-primary) to-(--color-accent) px-4 py-3 text-(--color-on-primary) shadow-[0_10px_35px_rgba(0,0,0,0.22)] hover:brightness-105 active:scale-[0.99] transition-all cursor-pointer"
+              className="focus-ring w-full min-h-13 flex items-center justify-between gap-3 rounded-2xl bg-(--color-primary) hover:bg-(--color-primary-dark) px-4 py-3 text-(--color-on-primary) shadow-[0_10px_35px_rgba(0,0,0,0.22)] active:scale-[0.99] transition-[background-color,transform] cursor-pointer"
             >
               <div className="flex items-center gap-2.5 min-w-0">
                 <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-white/20">

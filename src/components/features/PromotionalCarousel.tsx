@@ -52,8 +52,12 @@ export const PromotionalCarousel = memo(function PromotionalCarousel({
 
   const loop = extendedCards.length > 1;
 
+  const prefersReduced =
+    typeof window !== 'undefined' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
   const autoplayRef = useRef<ReturnType<typeof Autoplay> | null>(null);
-  if (autoplayRef.current === null) {
+  if (autoplayRef.current === null && !prefersReduced) {
     autoplayRef.current = Autoplay({
       delay: 4000,
       stopOnInteraction: true,
@@ -69,7 +73,7 @@ export const PromotionalCarousel = memo(function PromotionalCarousel({
       dragFree: false,
       direction: isRTL ? 'rtl' : 'ltr',
     },
-    [autoplayRef.current]
+    autoplayRef.current ? [autoplayRef.current] : []
   );
 
   const [selectedIndex, setSelectedIndex] = useState(0);
@@ -143,7 +147,7 @@ export const PromotionalCarousel = memo(function PromotionalCarousel({
           ref={emblaRef}
           dir={isRTL ? 'rtl' : 'ltr'}
         >
-          <div className="flex -ml-4">
+          <div className="flex -ms-4">
             {extendedCards.map((card, index) => (
               <div
                 key={`${card.id}-${index}`}
@@ -154,7 +158,7 @@ export const PromotionalCarousel = memo(function PromotionalCarousel({
                     onSelectLinkedItem?.(card);
                   }
                 }}
-                className="min-w-0 shrink-0 grow-0 basis-[85%] sm:basis-[65%] md:basis-[50%] lg:basis-[42%] pl-4"
+                className="min-w-0 shrink-0 grow-0 basis-[85%] sm:basis-[65%] md:basis-[50%] lg:basis-[42%] ps-4"
               >
                 <div
                   data-tween-target
@@ -172,55 +176,54 @@ export const PromotionalCarousel = memo(function PromotionalCarousel({
           </div>
         </div>
 
-        {/* Navigation Buttons */}
+        {/* Navigation Buttons (logical RTL/LTR alignment) */}
         {showNav && (
           <>
             <button
+              type="button"
               onClick={() => emblaApi?.scrollPrev()}
-              aria-label={isRTL ? 'التالي' : 'Previous'}
-              className="absolute top-1/2 left-2 sm:left-3 md:left-4 -translate-y-1/2 z-20
+              aria-label={isRTL ? 'الشريحة السابقة' : 'Previous slide'}
+              className="focus-ring absolute top-1/2 inset-s-2 sm:inset-s-3 md:inset-s-4 -translate-y-1/2 z-20
                 hidden sm:flex items-center justify-center
-                w-10 h-10 md:w-11 md:h-11 rounded-full
-                bg-black/50 hover:bg-black/70 text-white backdrop-blur-md border border-white/20
-                shadow-xl transition-all duration-200 hover:scale-110 active:scale-95 cursor-pointer"
+                w-11 h-11 rounded-full
+                bg-black/55 hover:bg-black/75 text-white backdrop-blur-md border border-white/25
+                shadow-xl transition-transform duration-200 hover:scale-105 active:scale-95 cursor-pointer"
             >
-              <ChevronLeft className="w-5 h-5" />
+              {isRTL ? <ChevronRight className="w-5 h-5" /> : <ChevronLeft className="w-5 h-5" />}
             </button>
             <button
+              type="button"
               onClick={() => emblaApi?.scrollNext()}
-              aria-label={isRTL ? 'السابق' : 'Next'}
-              className="absolute top-1/2 right-2 sm:right-3 md:right-4 -translate-y-1/2 z-20
+              aria-label={isRTL ? 'الشريحة التالية' : 'Next slide'}
+              className="focus-ring absolute top-1/2 inset-e-2 sm:inset-e-3 md:inset-e-4 -translate-y-1/2 z-20
                 hidden sm:flex items-center justify-center
-                w-10 h-10 md:w-11 md:h-11 rounded-full
-                bg-black/50 hover:bg-black/70 text-white backdrop-blur-md border border-white/20
-                shadow-xl transition-all duration-200 hover:scale-110 active:scale-95 cursor-pointer"
+                w-11 h-11 rounded-full
+                bg-black/55 hover:bg-black/75 text-white backdrop-blur-md border border-white/25
+                shadow-xl transition-transform duration-200 hover:scale-105 active:scale-95 cursor-pointer"
             >
-              <ChevronRight className="w-5 h-5" />
+              {isRTL ? <ChevronLeft className="w-5 h-5" /> : <ChevronRight className="w-5 h-5" />}
             </button>
           </>
         )}
 
-        {/* Pagination Dots mapped to original unique cards */}
+        {/* Pagination Dots mapped to original unique cards (44x44 touch targets) */}
         {showNav && (
-          <div className="flex justify-center gap-2 mt-4">
+          <div className="flex justify-center gap-1 mt-3">
             {originalCards.map((_, index) => (
               <button
                 key={index}
+                type="button"
                 onClick={() => emblaApi?.scrollTo(index)}
-                aria-label={`Go to slide ${index + 1}`}
-                className="group flex items-center justify-center min-w-4 min-h-9 cursor-pointer focus:outline-none rounded-full"
+                aria-label={isRTL ? `انتقل إلى الشريحة ${index + 1}` : `Go to slide ${index + 1}`}
+                aria-current={index === activeOriginalIndex ? 'true' : undefined}
+                className="focus-ring group flex items-center justify-center min-w-11 min-h-11 cursor-pointer rounded-full"
               >
                 <span
                   className={`h-2 rounded-full transition-all duration-300 ease-out block ${
                     index === activeOriginalIndex
-                      ? 'w-7'
+                      ? 'w-7 bg-(--color-primary)'
                       : 'w-2 bg-(--color-border-strong)'
                   }`}
-                  style={
-                    index === activeOriginalIndex
-                      ? { background: 'var(--gradient-primary)' }
-                      : undefined
-                  }
                 />
               </button>
             ))}
@@ -253,7 +256,7 @@ const PromoCard = memo(function PromoCard({
   } = card;
 
   const hasImage = Boolean(image);
-  const cleanAlt = title && title.trim() !== '.' ? title : 'Promotional Banner';
+  const cleanAlt = title && title.trim() !== '.' ? title : (isRTL ? 'عرض ترويجي' : 'Promotional Banner');
   const showAction = hasSliderLink(card);
   const ActionArrow = isRTL ? ArrowLeft : ArrowRight;
   const actionLabel =
@@ -293,7 +296,7 @@ const PromoCard = memo(function PromoCard({
       )}
 
       {hasIcon && (
-        <div className="absolute bottom-0 right-0 opacity-[0.07] group-hover:opacity-[0.14] transition-opacity duration-400">
+        <div className="absolute bottom-0 inset-e-0 opacity-[0.07] group-hover:opacity-[0.14] transition-opacity duration-400">
           <Coffee className="h-32 w-32 sm:h-36 sm:w-36 text-(--color-primary)" />
         </div>
       )}
@@ -341,7 +344,7 @@ const PromoCard = memo(function PromoCard({
               e.stopPropagation();
               onLinkClick?.();
             }}
-            className="mt-4 inline-flex w-fit items-center gap-1.5 rounded-full bg-white/95 hover:bg-white px-3.5 py-1.5 text-xs font-bold text-slate-900 shadow-md transition-transform active:scale-95 cursor-pointer"
+            className="focus-ring mt-4 inline-flex min-h-10 w-fit items-center gap-1.5 rounded-full bg-(--color-surface)/95 hover:bg-(--color-surface) px-4 py-1.5 text-xs font-bold text-(--color-text-primary) shadow-md transition-transform active:scale-95 cursor-pointer"
           >
             <span>{actionLabel}</span>
             <ActionArrow size={13} />

@@ -12,8 +12,10 @@ interface ProvidersProps {
 
 function ThemePaletteInitializer() {
   useEffect(() => {
-    // Initialize unified theme styles once on app mount
-    applyThemePalette();
+    // Only initialize defaults if no SSR tenant theme stylesheet is already active
+    if (!document.getElementById('tenant-theme-tokens')) {
+      applyThemePalette();
+    }
   }, []);
 
   return null;

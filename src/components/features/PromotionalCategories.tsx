@@ -28,12 +28,12 @@ function Categories({
         {/* Scrollable container */}
         <div
           className="
-            flex flex-nowrap gap-5 sm:gap-6 md:gap-7
+            flex flex-nowrap gap-4 sm:gap-6 md:gap-7
             overflow-x-auto
             justify-start
-            pt-4 sm:pt-4
+            pt-3
             pb-1
-            px-20 sm:px-20 md:px-20
+            px-2 sm:px-3
             max-w-full
             scrollbar-hide
             snap-x snap-mandatory
@@ -42,28 +42,27 @@ function Categories({
             flex: '0 0 auto',
             touchAction: 'pan-x pan-y',
             scrollSnapType: 'x mandatory',
-            scrollPaddingLeft: '1rem',
-            scrollPaddingRight: '1rem',
+            scrollPaddingInline: '0.75rem',
           }}
         >
           {categories.map((category) => {
             const isActive = category.id === activeCategory;
-            const imageSrc = category.image || (category.id === 'All' ? 'https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=500&q=80' : '');
+            const imageSrc = category.image || '';
 
             return (
               <button
                 key={category.id}
+                type="button"
                 onClick={() => onSelectCategory(category.id)}
                 className="
-                  group flex flex-col items-center gap-1.5 sm:gap-2
+                  group flex flex-col items-center gap-1.5
                   snap-center shrink-0
-                  transition-transform duration-300 ease-out
-                  cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60
+                  transition-transform duration-200 ease-out
+                  cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-(--color-primary) rounded-2xl px-1
                   active:scale-95
-                  pt-2
+                  pt-1.5 pb-1
                 "
                 aria-pressed={isActive}
-                aria-current={isActive ? 'page' : undefined}
               >
                 {/* Circular avatar with gradient ring */}
                 <div
@@ -135,23 +134,17 @@ function Categories({
                   </div>
                 </div>
 
-                {/* Label with gradient text for active */}
+                {/* Label with high-contrast semantic active color */}
                 <span
                   className={`
-                    text-[10px] xs:text-xs sm:text-sm font-semibold leading-tight
-                    max-w-18 truncate text-center
+                    text-xs sm:text-sm leading-tight
+                    max-w-20 truncate text-center
                     ${
                       isActive
-                        ? 'font-bold'
-                        : 'text-muted-foreground group-hover:text-foreground'
+                        ? 'font-bold text-(--color-primary)'
+                        : 'font-semibold text-(--color-text-secondary) group-hover:text-(--color-text-primary)'
                     }
                   `}
-                  style={isActive ? {
-                    background: 'var(--gradient-primary)',
-                    WebkitBackgroundClip: 'text',
-                    WebkitTextFillColor: 'transparent',
-                    backgroundClip: 'text',
-                  } : undefined}
                 >
                   {category.label}
                 </span>

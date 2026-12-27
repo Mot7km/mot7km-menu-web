@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { Star, X, ExternalLink, Send, CheckCircle2, MessageSquareHeart } from 'lucide-react';
 import { useLocale } from 'next-intl';
@@ -35,14 +35,48 @@ export function ReviewBoostModal({ isOpen, onClose }: ReviewBoostModalProps) {
   const [submitted, setSubmitted] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const tableNumber = useUrlSearchParam('table');
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     if (!isOpen) return;
+    previousFocusRef.current = document.activeElement as HTMLElement | null;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    const dialog = dialogRef.current;
+    dialog?.querySelector<HTMLElement>('button')?.focus();
+
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onClose();
+        return;
+      }
+      if (e.key === 'Tab' && dialog) {
+        const focusables = Array.from(
+          dialog.querySelectorAll<HTMLElement>(
+            'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+          )
+        );
+        if (!focusables.length) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (e.shiftKey && (document.activeElement === first || !dialog.contains(document.activeElement))) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && (document.activeElement === last || !dialog.contains(document.activeElement))) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      document.body.style.overflow = prevOverflow;
+      previousFocusRef.current?.focus();
+    };
   }, [isOpen, onClose]);
 
   if (!isOpen || typeof document === 'undefined') return null;
@@ -109,13 +143,16 @@ export function ReviewBoostModal({ isOpen, onClose }: ReviewBoostModalProps) {
       />
 
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
-        className="relative z-10 w-full sm:max-w-md max-h-[90dvh] overflow-y-auto rounded-t-4xl sm:rounded-3xl border border-(--color-border) bg-(--color-surface) p-6 shadow-2xl"
+        aria-labelledby="review-boost-title"
+        className="relative z-10 w-full sm:max-w-md max-h-[90dvh] overflow-y-auto overscroll-contain rounded-t-4xl sm:rounded-3xl border border-(--color-border) bg-(--color-surface) p-6 shadow-2xl"
+        style={{ paddingBottom: 'max(1.5rem, env(safe-area-inset-bottom, 0px))' }}
       >
         <div className="flex items-start justify-between gap-3 mb-5">
           <div>
-            <h3 className="text-lg sm:text-xl font-bold text-(--color-text-primary)">
+            <h3 id="review-boost-title" className="text-lg sm:text-xl font-bold text-(--color-text-primary)">
               {isRTL ? `قيّم تجربتك في ${brandName}` : `Rate your experience at ${brandName}`}
             </h3>
             <p className="text-xs text-(--color-text-secondary) mt-1">
@@ -126,9 +163,9 @@ export function ReviewBoostModal({ isOpen, onClose }: ReviewBoostModalProps) {
             type="button"
             onClick={onClose}
             aria-label={isRTL ? 'إغلاق' : 'Close'}
-            className="h-8 w-8 rounded-full bg-(--color-surface-subtle) flex items-center justify-center text-(--color-text-muted) hover:text-(--color-text-primary) cursor-pointer shrink-0"
+            className="focus-ring h-10 w-10 rounded-full bg-(--color-surface-subtle) flex items-center justify-center text-(--color-text-secondary) hover:text-(--color-text-primary) cursor-pointer shrink-0"
           >
-            <X size={16} />
+            <X size={18} />
           </button>
         </div>
 
@@ -209,10 +246,11 @@ export function ReviewBoostModal({ isOpen, onClose }: ReviewBoostModalProps) {
                     target="_blank"
                     rel="noopener noreferrer"
                     onClick={handleGoogleClick}
-                    className="w-full py-3.5 px-4 rounded-2xl bg-linear-to-r from-(--color-primary) to-(--color-accent) text-(--color-on-primary) font-bold text-sm sm:text-base shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2"
+                    className="focus-ring w-full min-h-12 py-3.5 px-4 rounded-2xl bg-(--color-primary) hover:bg-(--color-primary-dark) text-(--color-on-primary) font-bold text-sm sm:text-base shadow-md hover:shadow-lg transition-colors flex items-center justify-center gap-2"
                   >
+                    <Star size={16} className="fill-current" />
                     <span>
-                      {isRTL ? 'قيّمنا على Google Maps ⭐' : 'Rate us on Google Maps ⭐'}
+                      {isRTL ? 'قيّمنا على Google Maps' : 'Rate us on Google Maps'}
                     </span>
                     <ExternalLink size={15} />
                   </a>
@@ -247,10 +285,12 @@ export function ReviewBoostModal({ isOpen, onClose }: ReviewBoostModalProps) {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-(--color-text-secondary) mb-1">
+                  <label htmlFor="rb-comment" className="block text-xs font-semibold text-(--color-text-secondary) mb-1">
                     {isRTL ? 'تفاصيل الملاحظة / الشكوى *' : 'Your feedback *'}
                   </label>
                   <textarea
+                    id="rb-comment"
+                    name="comment"
                     rows={3}
                     required
                     value={comment}
@@ -260,26 +300,42 @@ export function ReviewBoostModal({ isOpen, onClose }: ReviewBoostModalProps) {
                         ? 'أخبرنا بما حدث حتى نتمكن من تحسين تجربتك...'
                         : 'Let us know what happened so we can make it right...'
                     }
-                    className="w-full rounded-xl border border-(--color-border) bg-(--color-surface-subtle) px-3 py-2 text-sm text-(--color-text-primary) focus:border-(--color-primary) focus:outline-none"
+                    className="focus-ring w-full rounded-xl border border-(--color-border) bg-(--color-surface-subtle) px-3 py-2 text-base sm:text-sm text-(--color-text-primary)"
                   />
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  <input
-                    type="text"
-                    value={customerName}
-                    onChange={(e) => setCustomerName(e.target.value)}
-                    placeholder={isRTL ? 'الاسم (اختياري)' : 'Your name (optional)'}
-                    className="w-full rounded-xl border border-(--color-border) bg-(--color-surface-subtle) px-3 py-2 text-xs sm:text-sm text-(--color-text-primary) focus:border-(--color-primary) focus:outline-none"
-                  />
-                  <input
-                    type="tel"
-                    dir="ltr"
-                    value={customerPhone}
-                    onChange={(e) => setCustomerPhone(e.target.value)}
-                    placeholder={isRTL ? 'الموبايل للتواصل (اختياري)' : 'Phone for follow-up (optional)'}
-                    className="w-full rounded-xl border border-(--color-border) bg-(--color-surface-subtle) px-3 py-2 text-xs sm:text-sm text-(--color-text-primary) focus:border-(--color-primary) focus:outline-none"
-                  />
+                  <div>
+                    <label htmlFor="rb-name" className="sr-only">
+                      {isRTL ? 'الاسم (اختياري)' : 'Your name (optional)'}
+                    </label>
+                    <input
+                      id="rb-name"
+                      name="name"
+                      autoComplete="name"
+                      type="text"
+                      value={customerName}
+                      onChange={(e) => setCustomerName(e.target.value)}
+                      placeholder={isRTL ? 'الاسم (اختياري)' : 'Your name (optional)'}
+                      className="focus-ring w-full min-h-11 rounded-xl border border-(--color-border) bg-(--color-surface-subtle) px-3 py-2 text-base sm:text-sm text-(--color-text-primary)"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="rb-phone" className="sr-only">
+                      {isRTL ? 'الموبايل للتواصل (اختياري)' : 'Phone for follow-up (optional)'}
+                    </label>
+                    <input
+                      id="rb-phone"
+                      name="tel"
+                      autoComplete="tel"
+                      type="tel"
+                      dir="ltr"
+                      value={customerPhone}
+                      onChange={(e) => setCustomerPhone(e.target.value)}
+                      placeholder={isRTL ? 'الموبايل للتواصل (اختياري)' : 'Phone for follow-up (optional)'}
+                      className="focus-ring w-full min-h-11 rounded-xl border border-(--color-border) bg-(--color-surface-subtle) px-3 py-2 text-base sm:text-sm text-(--color-text-primary)"
+                    />
+                  </div>
                 </div>
 
                 {errorMsg && (

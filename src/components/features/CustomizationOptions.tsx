@@ -182,19 +182,16 @@ export function CustomizationOptions({ product, onPriceChange, onSelectionsChang
                       key={choice.label}
                       onClick={() => handleSelect(option.name, choice.label)}
                       className={`
-                        relative overflow-hidden
-                        text-sm font-medium px-4 py-2 rounded-xl transition-all duration-300
-                        hover:scale-[1.02] active:scale-[0.98]
+                        focus-ring relative overflow-hidden min-h-10
+                        text-sm font-medium px-4 py-2 rounded-xl transition-[background-color,border-color,color,transform] duration-200
+                        active:scale-[0.98]
                         cursor-pointer
                         ${isSelected
-                          ? 'text-(--color-text-on-primary) shadow-(--shadow-glow) border-transparent'
+                          ? 'bg-(--color-primary) text-(--color-text-on-primary) shadow-sm border border-transparent'
                           : 'bg-(--color-surface) border border-(--color-border) text-(--color-text-secondary) hover:border-(--color-primary) hover:text-(--color-text-primary)'
                         }
                       `}
                     >
-                      {isSelected && (
-                        <div className="absolute inset-0" style={{ background: 'var(--gradient-primary)' }} />
-                      )}
                       <span className="relative z-10 flex items-center gap-1.5">
                         {choice.label}
                         {choice.extraPrice > 0 && (

@@ -1,6 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
+import { User } from 'lucide-react';
 import { Review } from '@/data/menu';
 import formatRelativeDate from '@/helpers/formatRelativeTime';
 
@@ -41,7 +42,7 @@ export default function ReviewCard({ review }: ReviewCardProps) {
                 shrink-0"
               style={{ background: 'var(--gradient-primary)' }}
             >
-              {initials || '👤'}
+              {initials || <User size={18} aria-hidden="true" />}
             </div>
           </div>
           <span className="font-semibold text-sm leading-5 text-(--color-text-primary)">

@@ -145,11 +145,60 @@ export function CartDrawer({
   const [prevIsOpen, setPrevIsOpen] = useState(isOpen);
   const [isVisible, setIsVisible] = useState(isOpen);
   const prevPathnameRef = useRef(pathname);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
 
   if (isOpen !== prevIsOpen) {
     setPrevIsOpen(isOpen);
     if (isOpen) setIsVisible(true);
   }
+
+  // Body scroll lock, Escape close, focus trap, and focus restore
+  useEffect(() => {
+    if (!isOpen) return;
+
+    previousFocusRef.current = document.activeElement as HTMLElement | null;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    const dialog = dialogRef.current;
+    dialog?.querySelector<HTMLElement>('button, input, textarea')?.focus();
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onClose();
+        return;
+      }
+
+      if (e.key === 'Tab' && dialog) {
+        const focusables = Array.from(
+          dialog.querySelectorAll<HTMLElement>(
+            'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+          )
+        );
+        if (!focusables.length) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (e.shiftKey) {
+          if (document.activeElement === first || !dialog.contains(document.activeElement)) {
+            e.preventDefault();
+            last.focus();
+          }
+        } else if (document.activeElement === last || !dialog.contains(document.activeElement)) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      document.body.style.overflow = prevOverflow;
+      previousFocusRef.current?.focus();
+    };
+  }, [isOpen, onClose]);
 
   useEffect(() => {
     if (!isOpen) {
@@ -289,35 +338,42 @@ export function CartDrawer({
 
       {isVisible && (
         <div
+          ref={dialogRef}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="cart-drawer-title"
           className={`fixed bottom-0 left-1/2 -translate-x-1/2 z-50 
             w-full max-w-2xl
             bg-(--color-background) rounded-t-4xl 
             shadow-[0_-20px_60px_rgba(0,0,0,0.2)] flex flex-col
             transition-transform duration-380 ease-[cubic-bezier(0.32,0.72,0,1)]
             ${isOpen ? 'translate-y-0' : 'translate-y-full'}`}
-          style={{ maxHeight: '90dvh' }}
+          style={{ maxHeight: '90dvh', paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
         >
           {/* Header */}
           <div className="p-4 sm:p-5 border-b border-(--color-border) flex flex-col items-center shrink-0">
-            <div className="w-12 h-1.5 bg-(--color-border-strong) rounded-full mb-3 opacity-50" />
+            <div className="w-12 h-1.5 bg-(--color-border-strong) rounded-full mb-3 opacity-50" aria-hidden="true" />
             <div className="w-full flex items-center justify-between">
-              <h2 className="font-api font-bold text-lg sm:text-xl text-(--color-text-primary) flex items-center gap-2">
+              <h2
+                id="cart-drawer-title"
+                className="font-api font-bold text-lg sm:text-xl text-(--color-text-primary) flex items-center gap-2"
+              >
                 <ShoppingBag size={20} className="text-(--color-primary)" />
                 {t('cart.yourOrder')}
               </h2>
               <button
                 type="button"
                 onClick={onClose}
-                aria-label={isRTL ? 'إغلاق' : 'Close'}
-                className="p-2 rounded-full hover:bg-(--color-surface) text-(--color-text-muted) transition-colors cursor-pointer"
+                aria-label={isRTL ? 'إغلاق السلة' : 'Close cart'}
+                className="focus-ring inline-flex h-10 w-10 items-center justify-center rounded-full hover:bg-(--color-surface) text-(--color-text-secondary) transition-colors cursor-pointer"
               >
-                <X size={22} />
+                <X size={20} />
               </button>
             </div>
           </div>
 
           {/* Scrollable Body: Items + WhatsApp Order Options */}
-          <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4">
+          <div className="flex-1 overflow-y-auto overscroll-contain p-4 sm:p-5 space-y-4">
             {groupedItems.map((group) => {
               const { product, selections, unitPrice, quantity, itemIds } = group;
               const totalGroupPrice = unitPrice * quantity;
@@ -362,21 +418,21 @@ export function CartDrawer({
                         <button
                           type="button"
                           onClick={() => handleQuantityChange(group, -1)}
-                          className="w-7 h-7 flex items-center justify-center rounded-full hover:bg-(--color-surface) text-(--color-text-muted) hover:text-(--color-text-primary) cursor-pointer"
+                          className="focus-ring w-10 h-10 flex items-center justify-center rounded-full hover:bg-(--color-surface) text-(--color-text-secondary) hover:text-(--color-text-primary) cursor-pointer"
                           aria-label={t('cart.decreaseQuantity')}
                         >
-                          <Minus size={14} />
+                          <Minus size={15} />
                         </button>
-                        <span className="font-bold text-xs sm:text-sm min-w-6 text-center text-(--color-text-primary) select-none">
+                        <span className="font-bold text-sm min-w-7 text-center text-(--color-text-primary) tabular-nums">
                           {quantity}
                         </span>
                         <button
                           type="button"
                           onClick={() => handleQuantityChange(group, 1)}
-                          className="w-7 h-7 flex items-center justify-center rounded-full hover:bg-(--color-surface) text-(--color-text-muted) hover:text-(--color-text-primary) cursor-pointer"
+                          className="focus-ring w-10 h-10 flex items-center justify-center rounded-full hover:bg-(--color-surface) text-(--color-text-secondary) hover:text-(--color-text-primary) cursor-pointer"
                           aria-label={t('cart.increaseQuantity')}
                         >
-                          <Plus size={14} />
+                          <Plus size={15} />
                         </button>
                       </div>
                     </div>
@@ -385,8 +441,8 @@ export function CartDrawer({
                   <button
                     type="button"
                     onClick={() => removeGroup(group)}
-                    aria-label={isRTL ? 'حذف' : 'Remove'}
-                    className="self-start p-1.5 text-(--color-danger)/70 hover:text-white hover:bg-(--color-danger) rounded-full transition-colors cursor-pointer"
+                    aria-label={isRTL ? 'حذف الصنف' : 'Remove item'}
+                    className="focus-ring self-start inline-flex h-10 w-10 items-center justify-center text-(--color-danger) hover:text-white hover:bg-(--color-danger) rounded-full transition-colors cursor-pointer shrink-0"
                   >
                     <Trash2 size={16} />
                   </button>
@@ -438,15 +494,17 @@ export function CartDrawer({
 
                 {orderType === 'dine_in' && (
                   <div>
-                    <label className="block text-xs font-semibold text-(--color-text-secondary) mb-1">
+                    <label htmlFor="cart-table-number" className="block text-xs font-semibold text-(--color-text-secondary) mb-1">
                       {isRTL ? 'رقم الترابيزة' : 'Table Number'}
                     </label>
                     <input
+                      id="cart-table-number"
+                      name="tableNumber"
                       type="text"
                       value={tableNumber}
                       onChange={(e) => setTableNumberOverride(e.target.value)}
                       placeholder={isRTL ? 'مثال: 7' : 'e.g. 7'}
-                      className="w-full rounded-xl border border-(--color-border) bg-(--color-surface-subtle) px-3 py-2 text-sm text-(--color-text-primary) focus:border-(--color-primary) focus:outline-none"
+                      className="focus-ring w-full min-h-11 rounded-xl border border-(--color-border) bg-(--color-surface-subtle) px-3 py-2 text-base sm:text-sm text-(--color-text-primary)"
                     />
                   </div>
                 )}
@@ -462,8 +520,8 @@ export function CartDrawer({
                 {orderType === 'delivery' && (
                   <div className="space-y-3">
                     {isBelowMinOrder && (
-                      <div className="flex items-start gap-2 rounded-xl border border-amber-500/35 bg-amber-500/10 p-3 text-xs text-amber-700 dark:text-amber-300">
-                        <AlertCircle size={15} className="shrink-0 mt-0.5 text-amber-500" />
+                      <div className="flex items-start gap-2 rounded-xl border border-amber-500/35 bg-amber-500/10 p-3 text-xs text-amber-800 dark:text-amber-300">
+                        <AlertCircle size={15} className="shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" />
                         <span>
                           {isRTL
                             ? `الحد الأدنى للديليفري ${formatCurrencyPrice(minOrderAmount, currencyLabel)} — متبقي ${formatCurrencyPrice(remainingForMin, currencyLabel)}`
@@ -473,10 +531,13 @@ export function CartDrawer({
                     )}
 
                     <div>
-                      <label className="block text-xs font-semibold text-(--color-text-secondary) mb-1">
+                      <label htmlFor="cart-delivery-address" className="block text-xs font-semibold text-(--color-text-secondary) mb-1">
                         {isRTL ? 'عنوان التوصيل *' : 'Delivery Address *'}
                       </label>
                       <input
+                        id="cart-delivery-address"
+                        name="street-address"
+                        autoComplete="street-address"
                         type="text"
                         required
                         value={deliveryAddress}
@@ -484,41 +545,46 @@ export function CartDrawer({
                         placeholder={
                           isRTL ? 'الشارع، رقم العمارة، الدور، الشقة...' : 'Street, building, floor, apartment...'
                         }
-                        className="w-full rounded-xl border border-(--color-border) bg-(--color-surface-subtle) px-3 py-2 text-sm text-(--color-text-primary) focus:border-(--color-primary) focus:outline-none"
+                        className="focus-ring w-full min-h-11 rounded-xl border border-(--color-border) bg-(--color-surface-subtle) px-3 py-2 text-base sm:text-sm text-(--color-text-primary)"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-xs font-semibold text-(--color-text-secondary) mb-1">
+                      <label htmlFor="cart-customer-phone" className="block text-xs font-semibold text-(--color-text-secondary) mb-1">
                         {isRTL ? 'رقم الموبايل (اختياري)' : 'Contact Phone (optional)'}
                       </label>
                       <input
+                        id="cart-customer-phone"
+                        name="tel"
+                        autoComplete="tel"
                         type="tel"
                         dir="ltr"
                         value={customerPhone}
                         onChange={(e) => setCustomerPhone(e.target.value)}
                         placeholder="01012345678"
-                        className="w-full rounded-xl border border-(--color-border) bg-(--color-surface-subtle) px-3 py-2 text-sm text-(--color-text-primary) focus:border-(--color-primary) focus:outline-none"
+                        className="focus-ring w-full min-h-11 rounded-xl border border-(--color-border) bg-(--color-surface-subtle) px-3 py-2 text-base sm:text-sm text-(--color-text-primary)"
                       />
                     </div>
                   </div>
                 )}
 
                 <div>
-                  <label className="block text-xs font-semibold text-(--color-text-secondary) mb-1">
+                  <label htmlFor="cart-order-notes" className="block text-xs font-semibold text-(--color-text-secondary) mb-1">
                     {isRTL ? 'ملاحظات إضافية (اختياري)' : 'Order Notes (optional)'}
                   </label>
                   <textarea
+                    id="cart-order-notes"
+                    name="notes"
                     rows={2}
                     value={notes}
                     onChange={(e) => setNotes(e.target.value)}
                     placeholder={isRTL ? 'مثال: بدون سكر، صوص جانبي...' : 'e.g. No sugar, extra sauce on side...'}
-                    className="w-full rounded-xl border border-(--color-border) bg-(--color-surface-subtle) px-3 py-2 text-sm text-(--color-text-primary) focus:border-(--color-primary) focus:outline-none"
+                    className="focus-ring w-full rounded-xl border border-(--color-border) bg-(--color-surface-subtle) px-3 py-2 text-base sm:text-sm text-(--color-text-primary)"
                   />
                 </div>
 
                 {formError && (
-                  <p className="text-xs font-semibold text-(--color-danger)">{formError}</p>
+                  <p role="alert" className="text-xs font-semibold text-(--color-danger)">{formError}</p>
                 )}
               </div>
             ) : null}
@@ -541,9 +607,9 @@ export function CartDrawer({
                   type="button"
                   onClick={handleSendWhatsApp}
                   disabled={isBelowMinOrder}
-                  className="w-full py-3.5 rounded-xl bg-[#25D366] hover:bg-[#1EBE5D] text-white font-bold text-sm sm:text-base shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="focus-ring w-full min-h-12 py-3.5 rounded-xl bg-(--color-whatsapp) hover:bg-(--color-whatsapp-hover) text-(--color-on-whatsapp) font-bold text-sm sm:text-base shadow-md hover:shadow-lg transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  <WhatsAppIcon size={18} color="#FFFFFF" />
+                  <WhatsAppIcon size={18} />
                   <span>
                     {isRTL ? 'إرسال الطلب عبر واتساب' : 'Send Order via WhatsApp'}
                   </span>

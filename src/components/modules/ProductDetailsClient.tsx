@@ -99,7 +99,7 @@ export function ProductDetailsClient({ id }: ProductDetailsClientProps) {
           : baseProduct?.price || '',
       rating: baseProduct?.rating || '',
       image: productDetails?.productImageUrl || baseProduct?.image || '',
-      featured: true,
+      featured: Boolean(baseProduct?.featured),
       isAvailable: productDetails?.isAvailable !== false && baseProduct?.isAvailable !== false,
       category: productDetails?.categoryName || baseProduct?.category || '',
       ingredients: detailIngredients || baseProduct?.ingredients || [],
@@ -208,13 +208,13 @@ export function ProductDetailsClient({ id }: ProductDetailsClientProps) {
   const heroHeight = 45;
 
   return (
-    <div className="relative min-h-screen overflow-x-clip">
+    <div className="relative min-h-dvh overflow-x-clip">
       {/* Background Ambient Orbs */}
-      <div className="absolute top-0 right-0 w-125 h-125 bg-(--color-primary)/10 blur-[100px] rounded-full pointer-events-none animate-orb-1 -z-10" />
-      <div className="absolute bottom-0 left-0 w-100 h-100 bg-(--color-accent)/10 blur-[80px] rounded-full pointer-events-none animate-orb-2 -z-10" />
+      <div className="absolute top-0 inset-e-0 w-125 h-125 bg-(--color-primary)/10 blur-[100px] rounded-full pointer-events-none animate-orb-1 -z-10" />
+      <div className="absolute bottom-0 inset-s-0 w-100 h-100 bg-(--color-accent)/10 blur-[80px] rounded-full pointer-events-none animate-orb-2 -z-10" />
 
       {/* Hero Image */}
-      <div className="fixed inset-x-0 top-0 h-[45vh] sm:h-[50vh] md:h-[55vh] xl:h-[60vh] z-0 overflow-hidden">
+      <div className="fixed inset-x-0 top-0 h-[45svh] sm:h-[50svh] md:h-[55svh] xl:h-[60svh] z-0 overflow-hidden">
         {product.image && (
           <Image
             src={product.image}
@@ -230,12 +230,13 @@ export function ProductDetailsClient({ id }: ProductDetailsClientProps) {
       {/* Back Button */}
       <Link
         href={getPath()}
-        className="fixed top-6 inset-s-4 sm:inset-s-6 lg:inset-s-8 z-50
-          inline-flex items-center justify-center w-10 h-10 sm:w-auto sm:px-4 sm:h-10 
+        aria-label={t('productPage.backToMenu')}
+        className="focus-ring fixed top-5 inset-s-4 sm:inset-s-6 lg:inset-s-8 z-50
+          inline-flex items-center justify-center w-11 h-11 sm:w-auto sm:px-4 sm:h-11
           rounded-full glass-strong shadow-lg
           text-(--color-text-primary) hover:text-(--color-primary)
-          transition-all duration-300 hover:scale-105 active:scale-95 group cursor-pointer"
-        style={{ touchAction: 'manipulation' }}
+          transition-transform duration-200 hover:scale-105 active:scale-95 group cursor-pointer"
+        style={{ touchAction: 'manipulation', marginTop: 'env(safe-area-inset-top, 0px)' }}
       >
         <ArrowLeft
           size={20}
@@ -252,8 +253,8 @@ export function ProductDetailsClient({ id }: ProductDetailsClientProps) {
           hasPromoBanner ? 'pb-44' : 'pb-32'
         }`}
         style={{
-          marginTop: `calc(${heroHeight}vh - 2rem)`,
-          minHeight: `calc(100vh - ${heroHeight}vh + 2rem)`,
+          marginTop: `calc(${heroHeight}svh - 2rem)`,
+          minHeight: `calc(100dvh - ${heroHeight}svh + 2rem)`,
         } as React.CSSProperties}
       >
         <div className="max-w-4xl mx-auto">

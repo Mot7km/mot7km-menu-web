@@ -81,13 +81,12 @@ export const HorizontalProductCard = memo(function HorizontalProductCard({
           transition-[transform,box-shadow] duration-300 ease-out
           overflow-hidden ${!isAvailable ? 'opacity-75' : ''}`}
       >
-        {/* ── Full Card Clickable Overlay ── */}
+        {/* ── Full Card Clickable Overlay (keyboard accessible) ── */}
         <Link
           href={href}
-          className="absolute inset-0 z-0"
+          className="focus-ring absolute inset-0 z-0 rounded-2xl"
           style={{ touchAction: 'manipulation' }}
           aria-label={product.name}
-          tabIndex={-1}
         />
 
         {/* ── 1. Hero Left Image ── */}
@@ -194,16 +193,16 @@ export const HorizontalProductCard = memo(function HorizontalProductCard({
                 <button
                   type="button"
                   onClick={handleQuickAdd}
-                  className="pointer-events-auto shrink-0
-                    min-h-8.5 min-[400px]:min-h-9 sm:min-h-9.5
-                    px-2.5 min-[400px]:px-3 sm:px-3.5 py-1.5 rounded-full
+                  className="focus-ring pointer-events-auto shrink-0
+                    min-h-10 min-w-10
+                    px-3 sm:px-3.5 py-1.5 rounded-full
                     inline-flex items-center justify-center gap-1.5
                     text-xs sm:text-sm font-bold
                     bg-(--color-primary)/10 text-(--color-primary)
-                    border border-(--color-primary)/20
-                    hover:bg-(--color-primary) hover:text-white
+                    border border-(--color-primary)/25
+                    hover:bg-(--color-primary) hover:text-(--color-on-primary)
                     hover:border-(--color-primary)
-                    active:scale-95 transition-all duration-200 ease-out
+                    active:scale-95 transition-[background-color,color,transform] duration-200 ease-out
                     cursor-pointer shadow-sm"
                   aria-label={t('productCard.customizeSpecific', { name: product.name })}
                   title={t('productCard.customize')}
@@ -217,16 +216,16 @@ export const HorizontalProductCard = memo(function HorizontalProductCard({
                 <button
                   onClick={handleQuickAdd}
                   type="button"
-                  className={`pointer-events-auto shrink-0
-                    min-h-8.5 min-[400px]:min-h-9 sm:min-h-9.5
-                    px-2.5 min-[400px]:px-3 sm:px-3.5 py-1.5 rounded-full
+                  className={`focus-ring pointer-events-auto shrink-0
+                    min-h-10 min-w-10
+                    px-3 sm:px-3.5 py-1.5 rounded-full
                     inline-flex items-center justify-center gap-1.5
                     text-xs sm:text-sm font-bold
-                    transition-all duration-200 ease-out cursor-pointer active:scale-95 shadow-sm
+                    transition-[background-color,color,transform] duration-200 ease-out cursor-pointer active:scale-95 shadow-sm
                     ${
                       justAdded
-                        ? 'bg-emerald-500 text-white border border-emerald-500 scale-105'
-                        : 'bg-(--color-primary)/10 text-(--color-primary) border border-(--color-primary)/20 hover:bg-(--color-primary) hover:text-white hover:border-(--color-primary)'
+                        ? 'bg-emerald-700 text-white border border-emerald-700 scale-105'
+                        : 'bg-(--color-primary)/10 text-(--color-primary) border border-(--color-primary)/25 hover:bg-(--color-primary) hover:text-(--color-on-primary) hover:border-(--color-primary)'
                     }`}
                   aria-label={t('productCard.addToCartSpecific', { name: product.name })}
                   title={t('productCard.addToCart')}

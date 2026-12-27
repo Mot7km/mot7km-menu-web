@@ -77,9 +77,9 @@ export const GridProductCard = memo(function GridProductCard({ product, priority
           border border-(--color-border)/80 dark:border-white/8
           hover:border-(--color-primary)/50 dark:hover:border-(--color-primary)/60
           shadow-[0_4px_20px_-4px_rgba(0,0,0,0.05)]
-          hover:shadow-[0_20px_40px_-12px_rgba(0,0,0,0.12),0_0_0_1px_rgba(var(--color-primary),0.12)]
+          hover:shadow-[0_20px_40px_-12px_rgba(0,0,0,0.12),0_0_0_1px_color-mix(in_srgb,var(--color-primary)_18%,transparent)]
           dark:shadow-[0_4px_20px_-4px_rgba(0,0,0,0.35)]
-          dark:hover:shadow-[0_20px_40px_-12px_rgba(0,0,0,0.6),0_0_0_1px_rgba(var(--color-primary),0.2)]
+          dark:hover:shadow-[0_20px_40px_-12px_rgba(0,0,0,0.6),0_0_0_1px_color-mix(in_srgb,var(--color-primary)_26%,transparent)]
           hover:-translate-y-1.5
           transition-[transform,box-shadow] duration-300 ease-out
           overflow-hidden cursor-pointer ${!isAvailable ? 'opacity-75' : ''}`}
@@ -101,7 +101,6 @@ export const GridProductCard = memo(function GridProductCard({ product, priority
         {/* ── 1. Hero Image Container with Floating Badges ── */}
         <div
           className="relative w-full aspect-[4/3.4] sm:aspect-square overflow-hidden bg-(--color-surface-subtle) shrink-0 pointer-events-none"
-          style={{ aspectRatio: '4 / 3.4' }}
         >
           {product.image ? (
             <Image
@@ -203,14 +202,14 @@ export const GridProductCard = memo(function GridProductCard({ product, priority
                   <button
                     type="button"
                     onClick={handleQuickAdd}
-                    className="inline-flex items-center justify-center gap-1.5
-                      w-9 h-9 sm:w-auto min-h-9 sm:min-h-9.5 px-0 sm:px-3.5 py-1.5 rounded-full
+                    className="focus-ring inline-flex items-center justify-center gap-1.5
+                      w-10 h-10 sm:w-auto min-h-10 px-0 sm:px-3.5 py-1.5 rounded-full
                       text-xs sm:text-sm font-bold
                       bg-(--color-primary)/10 text-(--color-primary)
-                      border border-(--color-primary)/20
-                      hover:bg-(--color-primary) hover:text-white hover:border-(--color-primary)
+                      border border-(--color-primary)/25
+                      hover:bg-(--color-primary) hover:text-(--color-on-primary) hover:border-(--color-primary)
                       hover:shadow-[0_4px_16px_rgba(0,0,0,0.15)]
-                      active:scale-95 transition-all duration-200 ease-out
+                      active:scale-95 transition-[background-color,color,transform,box-shadow] duration-200 ease-out
                       cursor-pointer shadow-sm"
                     aria-label={t('productCard.customizeSpecific', { name: product.name })}
                     title={t('productCard.customize')}
@@ -222,14 +221,14 @@ export const GridProductCard = memo(function GridProductCard({ product, priority
                   <button
                     onClick={handleQuickAdd}
                     type="button"
-                    className={`inline-flex items-center justify-center gap-1.5
-                      w-9 h-9 sm:w-auto min-h-9 sm:min-h-9.5 px-0 sm:px-3.5 py-1.5 rounded-full
+                    className={`focus-ring inline-flex items-center justify-center gap-1.5
+                      w-10 h-10 sm:w-auto min-h-10 px-0 sm:px-3.5 py-1.5 rounded-full
                       text-xs sm:text-sm font-bold
-                      transition-all duration-200 ease-out cursor-pointer active:scale-95 shadow-sm
+                      transition-[background-color,color,transform,box-shadow] duration-200 ease-out cursor-pointer active:scale-95 shadow-sm
                       ${
                         justAdded
-                          ? 'bg-emerald-600 text-white border border-emerald-600 scale-105 shadow-md'
-                          : 'bg-(--color-primary) text-white hover:brightness-105 hover:shadow-[0_6px_20px_rgba(0,0,0,0.18)] active:scale-95'
+                          ? 'bg-emerald-700 text-white border border-emerald-700 scale-105 shadow-md'
+                          : 'bg-(--color-primary) text-(--color-on-primary) hover:brightness-105 hover:shadow-[0_6px_20px_rgba(0,0,0,0.18)]'
                       }`}
                     aria-label={t('productCard.addToCartSpecific', { name: product.name })}
                     title={t('productCard.addToCart')}

@@ -1,35 +1,47 @@
 'use client';
 
 import { useState } from 'react';
-import { useTranslations } from 'next-intl';
+import { useTranslations, useLocale } from 'next-intl';
 import { Star } from 'lucide-react';
 
 interface ReviewFormProps {
-  /** Callback when review is submitted */
-  onSubmit?: (data: { reviewer: string; rating: number; comment: string }) => void;
+  /** Callback when review is submitted; return true to reset fields */
+  onSubmit?: (data: { reviewer: string; rating: number; comment: string }) => Promise<boolean | void> | boolean | void;
   /** Initial reviewer name (optional) */
   initialName?: string;
   /** Whether the form is loading (e.g., during submission) */
   isLoading?: boolean;
+  /** Optional inline submission error */
+  errorMessage?: string | null;
 }
 
 export default function ReviewForm({
   onSubmit,
   initialName = '',
   isLoading = false,
+  errorMessage = null,
 }: ReviewFormProps) {
   const t = useTranslations();
+  const isRTL = useLocale() === 'ar';
 
   const [reviewer, setReviewer] = useState(initialName);
   const [rating, setRating] = useState(0);
   const [hoveredRating, setHoveredRating] = useState(0);
   const [comment, setComment] = useState('');
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (rating === 0 || comment.trim() === '') return;
-    onSubmit?.({ reviewer: reviewer.trim() || t('review.anonymous'), rating, comment });
-    // Optionally reset form after successful submit (parent can handle)
+    const result = await onSubmit?.({
+      reviewer: reviewer.trim() || t('review.anonymous'),
+      rating,
+      comment,
+    });
+    if (result !== false) {
+      setRating(0);
+      setComment('');
+      setReviewer(initialName);
+    }
   };
 
   const isFormValid = rating > 0 && comment.trim().length >= 3;
@@ -87,8 +99,8 @@ export default function ReviewForm({
                 onClick={() => setRating(star)}
                 onMouseEnter={() => setHoveredRating(star)}
                 onMouseLeave={() => setHoveredRating(0)}
-                className="p-1 focus:outline-none transition-transform hover:scale-110 active:scale-90 cursor-pointer"
-                aria-label={`${star} stars`}
+                className="focus-ring p-1.5 min-w-11 min-h-11 inline-flex items-center justify-center rounded-full transition-transform hover:scale-110 active:scale-90 cursor-pointer"
+                aria-label={isRTL ? `${star} من 5 نجوم` : `${star} out of 5 stars`}
               >
                 <Star
                   size={28}
@@ -102,7 +114,7 @@ export default function ReviewForm({
               </button>
             );
           })}
-          <span className="ml-2 text-sm font-medium text-(--color-text-muted)">
+          <span className="ms-2 text-sm font-medium text-(--color-text-muted) tabular-nums">
             {rating > 0 ? `${rating} / 5` : ''}
           </span>
         </div>
@@ -136,18 +148,23 @@ export default function ReviewForm({
         </div>
       </div>
 
+      {errorMessage && (
+        <p role="alert" className="text-xs font-semibold text-(--color-danger)">
+          {errorMessage}
+        </p>
+      )}
+
       {/* Submit button */}
       <button
         type="submit"
         disabled={!isFormValid || isLoading}
-        className="mt-2 w-full py-3 rounded-xl
-          bg-linear-to-r from-(--color-primary) to-(--color-accent)
+        className="focus-ring mt-2 w-full min-h-12 py-3 rounded-xl
+          bg-(--color-primary) hover:bg-(--color-primary-dark)
           text-(--color-text-on-primary) font-bold text-base
           shadow-(--shadow-glow)
-          hover:shadow-(--shadow-glow-strong)
-          hover:scale-[1.01] active:scale-[0.99]
-          transition-all duration-200
-          disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100"
+          active:scale-[0.99]
+          transition-[background-color,transform] duration-200
+          disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
       >
         {isLoading ? t('review.submitting') : t('review.submit')}
       </button>

@@ -45,7 +45,8 @@ export const ViralPromoBanner = memo(function ViralPromoBanner() {
 
   return (
     <div
-      className="fixed bottom-0 inset-x-0 z-40 h-11.5 border-t border-slate-200/80 dark:border-white/10 bg-white/95 dark:bg-[#0B0F19]/95 backdrop-blur-xl shadow-[0_-4px_20px_rgba(0,0,0,0.08)]"
+      className="fixed bottom-0 inset-x-0 z-40 min-h-11.5 border-t border-(--color-border) bg-(--color-surface)/95 backdrop-blur-xl shadow-[0_-4px_20px_rgba(0,0,0,0.08)]"
+      style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
       role="complementary"
       aria-label={isRTL ? 'منيو رقمي بواسطة متحكم' : 'Digital menu by Mot7km'}
     >
@@ -54,28 +55,28 @@ export const ViralPromoBanner = memo(function ViralPromoBanner() {
         target="_blank"
         rel="noopener noreferrer"
         onClick={handleClick}
-        className="mx-auto flex h-full max-w-6xl items-center justify-between gap-2 px-3 sm:px-6 text-xs"
+        className="focus-ring mx-auto flex min-h-11.5 max-w-6xl items-center justify-between gap-2 px-3 sm:px-6 text-xs"
       >
         <div className="flex min-w-0 items-center gap-2">
-          <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[#2B9FD9]/15 text-[#2B9FD9]">
+          <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-(--color-primary-50) text-(--color-primary)">
             <Sparkles size={13} />
           </span>
-          <p className="truncate text-[11px] sm:text-xs font-medium text-slate-700 dark:text-slate-200">
+          <p className="truncate text-xs font-medium text-(--color-text-secondary)">
             {brandingFooter.text ? (
               brandingFooter.text
             ) : isRTL ? (
               <>
-                منيو رقمي بواسطة <strong className="font-extrabold text-slate-900 dark:text-white">متحكم</strong> · اعمل منيو مطعمك مجاناً
+                منيو رقمي بواسطة <strong className="font-extrabold text-(--color-text-primary)">متحكم</strong> · اعمل المنيو الخاص بك مجاناً
               </>
             ) : (
               <>
-                Digital menu by <strong className="font-extrabold text-slate-900 dark:text-white">Mot7km</strong> · Create yours free
+                Digital menu by <strong className="font-extrabold text-(--color-text-primary)">Mot7km</strong> · Create yours free
               </>
             )}
           </p>
         </div>
 
-        <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-linear-to-r from-[#2B9FD9] to-emerald-500 px-3 py-1 text-[11px] font-bold text-white shadow-sm">
+        <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-(--color-primary) px-3.5 py-1.5 text-xs font-bold text-(--color-on-primary) shadow-xs">
           <span>{brandingFooter.ctaText || (isRTL ? 'جرّب الآن' : 'Try Now')}</span>
           <ArrowIcon size={12} />
         </span>

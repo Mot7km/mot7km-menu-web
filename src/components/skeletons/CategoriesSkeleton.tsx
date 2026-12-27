@@ -5,7 +5,7 @@ export function CategoriesSkeleton() {
   return (
     <div
       className="sticky top-0 z-30 bg-(--color-background)/90 backdrop-blur-xl border-b border-(--color-border)/50 pb-1 -mx-4 px-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 mb-6"
-      style={{ minHeight: '142px' }}
+      style={{ minHeight: '116px' }}
       aria-busy="true"
     >
       {/* Search Bar Skeleton */}

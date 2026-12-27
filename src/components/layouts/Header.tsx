@@ -21,6 +21,7 @@ import {
   Star,
 } from 'lucide-react';
 import { useStore, parseWorkingHours } from '@/store/storeHooks';
+import { useIsMounted } from '@/hooks/useClientSnapshot';
 import { isStoreOpen, type WorkingHours } from '@/data/storeInfo';
 import { SettingsMenu } from '@/components/common/SettingsMenu';
 import {
@@ -109,11 +110,7 @@ export const Header = memo(function Header() {
   const [showBranchesPopup, setShowBranchesPopup] = useState(false);
   const [showSocialPopup, setShowSocialPopup] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+  const mounted = useIsMounted();
 
   const hoursRef = useRef<HTMLDivElement>(null);
   const branchesRef = useRef<HTMLDivElement>(null);
@@ -233,14 +230,14 @@ export const Header = memo(function Header() {
     return true;
   }, [isTemporarilyClosed, currentBranch, header, storeInfo, activeSchedule]);
 
-  // Comprehensive store status with consistent contrast across dark header and light/dark popups
+  // Comprehensive store status using true semantic colors (success = open, danger = closed, warning = temp/closing soon)
   const storeStatusInfo = useMemo(() => {
     if (isTemporarilyClosed) {
       return {
         label: t('storeInfo.temporarilyClosed'),
-        dotColor: 'bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.8)] animate-pulse',
-        headerTriggerClass: 'bg-amber-500/25 hover:bg-amber-500/35 text-amber-200 border-amber-400/50 shadow-[0_2px_14px_rgba(245,158,11,0.35)]',
-        popupBadgeClass: 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30',
+        dotColor: 'bg-amber-400',
+        headerTriggerClass: 'bg-amber-500/25 hover:bg-amber-500/35 text-amber-100 border-amber-400/50',
+        popupBadgeClass: 'bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-500/35',
       };
     }
 
@@ -248,15 +245,15 @@ export const Header = memo(function Header() {
       return isOpenNow
         ? {
           label: t('storeInfo.open'),
-          dotColor: 'bg-(--color-primary) shadow-[0_0_8px_var(--color-primary)] animate-pulse',
-          headerTriggerClass: 'bg-(--color-primary)/25 hover:bg-(--color-primary)/35 text-white border-(--color-primary)/50 shadow-sm',
-          popupBadgeClass: 'bg-(--color-primary)/15 text-(--color-primary) border-(--color-primary)/30',
+          dotColor: 'bg-emerald-400',
+          headerTriggerClass: 'bg-emerald-600/35 hover:bg-emerald-600/45 text-white border-emerald-400/55 shadow-sm',
+          popupBadgeClass: 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border-emerald-500/35',
         }
         : {
           label: t('storeInfo.closed'),
-          dotColor: 'bg-rose-400 shadow-[0_0_8px_rgba(251,113,133,0.8)]',
-          headerTriggerClass: 'bg-rose-500/25 hover:bg-rose-500/35 text-rose-200 border-rose-400/50 shadow-[0_2px_14px_rgba(244,63,94,0.3)]',
-          popupBadgeClass: 'bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/30',
+          dotColor: 'bg-rose-400',
+          headerTriggerClass: 'bg-rose-600/35 hover:bg-rose-600/45 text-white border-rose-400/55 shadow-sm',
+          popupBadgeClass: 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/35',
         };
     }
 
@@ -276,32 +273,32 @@ export const Header = memo(function Header() {
       if (diffToClose > 0 && diffToClose <= 45) {
         return {
           label: t('header.aboutToClose'),
-          dotColor: 'bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.8)] animate-pulse',
-          headerTriggerClass: 'bg-amber-500/25 hover:bg-amber-500/35 text-amber-200 border-amber-400/50 shadow-[0_2px_14px_rgba(245,158,11,0.35)]',
-          popupBadgeClass: 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30',
+          dotColor: 'bg-amber-400',
+          headerTriggerClass: 'bg-amber-500/25 hover:bg-amber-500/35 text-amber-100 border-amber-400/50',
+          popupBadgeClass: 'bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-500/35',
         };
       }
       return {
         label: t('storeInfo.open'),
-        dotColor: 'bg-(--color-primary) shadow-[0_0_8px_var(--color-primary)] animate-pulse',
-        headerTriggerClass: 'bg-(--color-primary)/25 hover:bg-(--color-primary)/35 text-white border-(--color-primary)/50 shadow-sm',
-        popupBadgeClass: 'bg-(--color-primary)/15 text-(--color-primary) border-(--color-primary)/30',
+        dotColor: 'bg-emerald-400',
+        headerTriggerClass: 'bg-emerald-600/35 hover:bg-emerald-600/45 text-white border-emerald-400/55 shadow-sm',
+        popupBadgeClass: 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border-emerald-500/35',
       };
     } else {
       const diffToOpen = openMinutes - currentMinutes;
       if (diffToOpen > 0 && diffToOpen <= 45) {
         return {
           label: t('header.aboutToOpen'),
-          dotColor: 'bg-sky-400 shadow-[0_0_8px_rgba(56,189,248,0.8)] animate-pulse',
-          headerTriggerClass: 'bg-sky-500/25 hover:bg-sky-500/35 text-sky-200 border-sky-400/50 shadow-[0_2px_14px_rgba(56,189,248,0.35)]',
-          popupBadgeClass: 'bg-sky-500/15 text-sky-600 dark:text-sky-400 border-sky-500/30',
+          dotColor: 'bg-sky-400',
+          headerTriggerClass: 'bg-sky-600/35 hover:bg-sky-600/45 text-white border-sky-400/55 shadow-sm',
+          popupBadgeClass: 'bg-sky-500/15 text-sky-800 dark:text-sky-300 border-sky-500/35',
         };
       }
       return {
         label: t('storeInfo.closed'),
-        dotColor: 'bg-rose-400 shadow-[0_0_8px_rgba(251,113,133,0.8)]',
-        headerTriggerClass: 'bg-rose-500/25 hover:bg-rose-500/35 text-rose-200 border-rose-400/50 shadow-[0_2px_14px_rgba(244,63,94,0.3)]',
-        popupBadgeClass: 'bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/30',
+        dotColor: 'bg-rose-400',
+        headerTriggerClass: 'bg-rose-600/35 hover:bg-rose-600/45 text-white border-rose-400/55 shadow-sm',
+        popupBadgeClass: 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/35',
       };
     }
   }, [isTemporarilyClosed, todaySchedule, isOpenNow, t]);
@@ -460,7 +457,7 @@ export const Header = memo(function Header() {
           />
           {/* Neutral photographic scrim - avoids color distortion on food photography */}
           <div className="absolute inset-0 bg-linear-to-t from-black/85 via-black/45 to-black/30" />
-          <div className="absolute inset-0 bg-linear-to-r from-black/80 via-black/40 to-transparent rtl:from-black/80 rtl:via-black/40 rtl:to-transparent" />
+          <div className="absolute inset-0 bg-linear-to-r rtl:bg-linear-to-l from-black/80 via-black/40 to-transparent" />
           <div className="absolute inset-x-0 bottom-0 h-28 bg-linear-to-t from-(--color-secondary)/80 to-transparent" />
         </div>
       ) : (
@@ -529,7 +526,7 @@ export const Header = memo(function Header() {
                   setShowBranchesPopup(false);
                   setShowSocialPopup(false);
                 }}
-                className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] sm:text-[11px] font-extrabold backdrop-blur-xl shadow-md border transition-all cursor-pointer hover:scale-105 active:scale-95 group ${storeStatusInfo.headerTriggerClass}`}
+                className={`focus-ring inline-flex min-h-9 items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold backdrop-blur-xl shadow-md border transition-colors cursor-pointer active:scale-95 group ${storeStatusInfo.headerTriggerClass}`}
                 aria-expanded={showHoursPopup}
                 aria-haspopup="dialog"
                 title={t('header.hoursTooltip')}
@@ -582,7 +579,7 @@ export const Header = memo(function Header() {
                       <button
                         type="button"
                         onClick={() => setShowHoursPopup(false)}
-                        className="h-7 w-7 rounded-full bg-(--color-surface-subtle) hover:bg-(--color-surface-elevated) border border-(--color-border)/60 active:scale-90 flex items-center justify-center text-(--color-text-secondary) hover:text-(--color-text-primary) transition-all cursor-pointer"
+                        className="focus-ring h-10 w-10 rounded-full bg-(--color-surface-subtle) hover:bg-(--color-surface-elevated) border border-(--color-border)/60 active:scale-95 flex items-center justify-center text-(--color-text-secondary) hover:text-(--color-text-primary) transition-colors cursor-pointer"
                         aria-label={t('header.close')}
                       >
                         <X size={14} />
@@ -716,7 +713,7 @@ export const Header = memo(function Header() {
                         <button
                           type="button"
                           onClick={() => setShowHoursPopup(false)}
-                          className="h-7 w-7 rounded-full bg-(--color-surface-subtle) hover:bg-(--color-surface-elevated) border border-(--color-border)/60 active:scale-90 flex items-center justify-center text-(--color-text-secondary) hover:text-(--color-text-primary) transition-all cursor-pointer"
+                          className="focus-ring h-10 w-10 rounded-full bg-(--color-surface-subtle) hover:bg-(--color-surface-elevated) border border-(--color-border)/60 active:scale-95 flex items-center justify-center text-(--color-text-secondary) hover:text-(--color-text-primary) transition-colors cursor-pointer"
                           aria-label={t('header.close')}
                         >
                           <X size={14} />
@@ -781,7 +778,7 @@ export const Header = memo(function Header() {
                                       : `${formatTimeLocalized(item.open, locale)} – ${formatTimeLocalized(item.close, locale)}`}
                                   </span>
                                   <span
-                                    className={`w-1.5 h-1.5 rounded-full shrink-0 ${isClosedDay ? 'bg-rose-500' : 'bg-(--color-primary)'
+                                    className={`w-1.5 h-1.5 rounded-full shrink-0 ${isClosedDay ? 'bg-rose-500' : 'bg-emerald-500'
                                       }`}
                                   />
                                 </div>
@@ -912,7 +909,7 @@ export const Header = memo(function Header() {
                         <button
                           type="button"
                           onClick={() => setShowBranchesPopup(false)}
-                          className="h-7 w-7 rounded-full bg-(--color-surface-subtle) hover:bg-(--color-surface-elevated) border border-(--color-border)/60 active:scale-90 flex items-center justify-center text-(--color-text-secondary) hover:text-(--color-text-primary) transition-all cursor-pointer"
+                          className="focus-ring h-10 w-10 rounded-full bg-(--color-surface-subtle) hover:bg-(--color-surface-elevated) border border-(--color-border)/60 active:scale-95 flex items-center justify-center text-(--color-text-secondary) hover:text-(--color-text-primary) transition-colors cursor-pointer"
                           aria-label={t('header.close')}
                         >
                           <X size={14} />
@@ -1048,7 +1045,7 @@ export const Header = memo(function Header() {
                           <button
                             type="button"
                             onClick={() => setShowBranchesPopup(false)}
-                            className="h-7 w-7 rounded-full bg-(--color-surface-subtle) hover:bg-(--color-surface-elevated) border border-(--color-border)/60 active:scale-90 flex items-center justify-center text-(--color-text-secondary) hover:text-(--color-text-primary) transition-all cursor-pointer"
+                            className="focus-ring h-10 w-10 rounded-full bg-(--color-surface-subtle) hover:bg-(--color-surface-elevated) border border-(--color-border)/60 active:scale-95 flex items-center justify-center text-(--color-text-secondary) hover:text-(--color-text-primary) transition-colors cursor-pointer"
                             aria-label={t('header.close')}
                           >
                             <X size={14} />
@@ -1210,7 +1207,7 @@ export const Header = memo(function Header() {
                       </div>
                       <button
                         onClick={() => setShowSocialPopup(false)}
-                        className="h-7 w-7 rounded-full bg-(--color-surface-subtle) hover:bg-(--color-surface-elevated) border border-(--color-border)/60 active:scale-90 flex items-center justify-center text-(--color-text-secondary) hover:text-(--color-text-primary) transition-all cursor-pointer"
+                        className="focus-ring h-10 w-10 rounded-full bg-(--color-surface-subtle) hover:bg-(--color-surface-elevated) border border-(--color-border)/60 active:scale-95 flex items-center justify-center text-(--color-text-secondary) hover:text-(--color-text-primary) transition-colors cursor-pointer"
                         aria-label={t('header.close')}
                       >
                         <X size={14} />
@@ -1354,7 +1351,7 @@ export const Header = memo(function Header() {
                         </div>
                         <button
                           onClick={() => setShowSocialPopup(false)}
-                          className="h-7 w-7 rounded-full bg-(--color-surface-subtle) hover:bg-(--color-surface-elevated) border border-(--color-border)/60 active:scale-90 flex items-center justify-center text-(--color-text-secondary) hover:text-(--color-text-primary) transition-all cursor-pointer"
+                          className="focus-ring h-10 w-10 rounded-full bg-(--color-surface-subtle) hover:bg-(--color-surface-elevated) border border-(--color-border)/60 active:scale-95 flex items-center justify-center text-(--color-text-secondary) hover:text-(--color-text-primary) transition-colors cursor-pointer"
                           aria-label={t('header.close')}
                         >
                           <X size={14} />

@@ -59,7 +59,7 @@ export function MenuPage() {
       {
         id: 'All',
         label: t('common.all'),
-        image: 'https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=500&q=80',
+        image: '',
       },
       ...apiCategories.map((category) => ({
         id: category.categoryName || category.category_Name || category.name || String(category.id),
@@ -194,8 +194,8 @@ export function MenuPage() {
             <div className="relative">
               {categories.length > 0 ? (
                 <div
-                  className="sticky top-0 z-30 bg-(--color-background)/90 backdrop-blur-xl border-b border-(--color-border)/50 pb-1 -mx-4 px-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 mb-6"
-                  style={{ minHeight: '142px' }}
+                  className="sticky top-0 z-30 bg-(--color-background)/92 backdrop-blur-xl border-b border-(--color-border)/50 pb-1 -mx-4 px-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 mb-5"
+                  style={{ minHeight: '116px' }}
                 >
                   <SearchBar value={searchQuery} onChange={handleSearchChange} />
                   <div className="flex w-full justify-center pb-2 min-h-20.5 items-center">
