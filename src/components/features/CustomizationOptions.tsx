@@ -2,7 +2,8 @@
 
 import { useState, useEffect } from 'react';
 import { useTranslations } from 'next-intl';
-import { Product, computeTotalPrice } from '@/data/menu';
+import { Product, computeTotalPrice, formatCurrencyPrice } from '@/data/menu';
+import { useStore } from '@/store/storeHooks';
 import { Settings2, Plus, Check } from 'lucide-react';
 
 interface CustomizationOptionsProps {
@@ -13,6 +14,7 @@ interface CustomizationOptionsProps {
 
 export function CustomizationOptions({ product, onPriceChange, onSelectionsChange }: CustomizationOptionsProps) {
   const t = useTranslations();
+  const { currencyLabel } = useStore();
 
   const getDefaultSelections = (): Record<string, string> => {
     const defaults: Record<string, string> = {};
@@ -49,7 +51,7 @@ export function CustomizationOptions({ product, onPriceChange, onSelectionsChang
       }
     }
     setExtraTotal(extras);
-    const total = computeTotalPrice(product, newSelections);
+    const total = computeTotalPrice(product, newSelections, currencyLabel);
     if (onPriceChange) onPriceChange(total, extras);
     if (onSelectionsChange) onSelectionsChange(newSelections);
   };
@@ -72,14 +74,14 @@ export function CustomizationOptions({ product, onPriceChange, onSelectionsChang
         }
       }
     }
-    const total = computeTotalPrice(product, defaults);
+    const total = computeTotalPrice(product, defaults, currencyLabel);
     onPriceChange?.(total, extras);
     onSelectionsChange?.(defaults);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [product]);
 
   if (!product.customizationOptions || product.customizationOptions.length === 0) {
-    return <div className="w-full rounded-2xl border border-dashed border-[var(--color-border)] bg-[var(--color-surface)] px-6 py-5 text-center text-sm text-[var(--color-text-muted)]"><div className="mb-1 flex items-center justify-center gap-2 font-semibold text-[var(--color-text-primary)]"><Settings2 size={17} className="text-[var(--color-primary)]" />{t('customization.title')}</div>{t('customization.empty')}</div>;
+    return <div className="w-full rounded-2xl border border-dashed border-(--color-border) bg-(--color-surface) px-6 py-5 text-center text-sm text-(--color-text-muted)"><div className="mb-1 flex items-center justify-center gap-2 font-semibold text-(--color-text-primary)"><Settings2 size={17} className="text-(--color-primary)" />{t('customization.title')}</div>{t('customization.empty')}</div>;
   }
 
   const isYesNoOption = (option: typeof product.customizationOptions[0]) => {
@@ -92,23 +94,23 @@ export function CustomizationOptions({ product, onPriceChange, onSelectionsChang
 
   return (
     <div className="w-full glass-card rounded-2xl overflow-hidden relative">
-      <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-transparent via-[var(--color-primary)] to-transparent opacity-50" />
+      <div className="absolute top-0 inset-x-0 h-1 bg-linear-to-r from-transparent via-(--color-primary) to-transparent opacity-50" />
 
-      <div className="flex items-center justify-between px-6 py-5 border-b border-[var(--color-border)]/50 bg-[var(--color-surface)]/30 backdrop-blur-sm">
+      <div className="flex items-center justify-between px-6 py-5 border-b border-(--color-border)/50 bg-(--color-surface)/30 backdrop-blur-sm">
         <div className="flex items-center gap-2.5">
-          <div className="flex items-center justify-center w-8 h-8 rounded-lg bg-[var(--color-primary)]/10 text-[var(--color-primary)]">
+          <div className="flex items-center justify-center w-8 h-8 rounded-lg bg-(--color-primary)/10 text-(--color-primary)">
             <Settings2 size={18} />
           </div>
-          <h3 className="font-api font-bold text-lg lg:text-xl text-[var(--color-text-primary)]">
+          <h3 className="font-api font-bold text-lg lg:text-xl text-(--color-text-primary)">
             {t('customization.title')}
           </h3>
         </div>
         {hasExtras && (
           <div className="relative group animate-scale-in">
-            <div className="absolute -inset-1 bg-[var(--color-primary)] rounded-full blur opacity-30 group-hover:opacity-50 transition duration-300" />
-            <span className="relative flex items-center gap-1 px-4 py-1.5 rounded-full bg-[var(--color-surface)] border border-[var(--color-primary)]/30 text-sm font-bold text-[var(--color-primary)] shadow-sm">
+            <div className="absolute -inset-1 bg-(--color-primary) rounded-full blur opacity-30 group-hover:opacity-50 transition duration-300" />
+            <span className="relative flex items-center gap-1 px-4 py-1.5 rounded-full bg-(--color-surface) border border-(--color-primary)/30 text-sm font-bold text-(--color-primary) shadow-sm">
               <Plus size={14} strokeWidth={3} />
-              ${extraTotal.toFixed(2)}
+              {formatCurrencyPrice(extraTotal, currencyLabel)}
             </span>
           </div>
         )}
@@ -135,29 +137,29 @@ export function CustomizationOptions({ product, onPriceChange, onSelectionsChang
               <div
                 key={option.name}
                 className={`flex items-center justify-between p-4 rounded-xl 
-                  bg-[var(--color-surface)]/50 border border-[var(--color-border)]/60
-                  hover:bg-[var(--color-surface)] hover:border-[var(--color-primary)]/40 hover:shadow-md
+                  bg-(--color-surface)/50 border border-(--color-border)/60
+                  hover:bg-(--color-surface) hover:border-(--color-primary)/40 hover:shadow-md
                   transition-all duration-300 cursor-pointer animate-fade-in-up ${delayClass} group`}
                 onClick={toggleYesNo}
               >
                 <div className="flex flex-col">
-                  <span className="text-sm md:text-base font-semibold text-[var(--color-text-primary)] group-hover:text-[var(--color-primary)] transition-colors">
+                  <span className="text-sm md:text-base font-semibold text-(--color-text-primary) group-hover:text-(--color-primary) transition-colors">
                     {option.name}
                   </span>
                   {extraPrice > 0 && isChecked && (
-                    <span className="text-xs font-medium text-[var(--color-primary)] mt-0.5">
-                      +${extraPrice.toFixed(2)}
+                    <span className="text-xs font-medium text-(--color-primary) mt-0.5">
+                      +{formatCurrencyPrice(extraPrice, currencyLabel)}
                     </span>
                   )}
                 </div>
 
                 <div className={`w-6 h-6 rounded-md border-2 transition-all duration-300 flex items-center justify-center ms-4
                   ${isChecked 
-                    ? 'bg-[var(--color-primary)] border-[var(--color-primary)] shadow-[var(--shadow-glow)]'
-                    : 'bg-transparent border-[var(--color-border-strong)] group-hover:border-[var(--color-primary)]/50'
+                    ? 'bg-(--color-primary) border-(--color-primary) shadow-(--shadow-glow)'
+                    : 'bg-transparent border-(--color-border-strong) group-hover:border-(--color-primary)/50'
                   }`}
                 >
-                  <Check size={14} strokeWidth={3} className={`text-[var(--color-text-on-primary)] transition-transform duration-300 ${isChecked ? 'scale-100 opacity-100' : 'scale-0 opacity-0'}`} />
+                  <Check size={14} strokeWidth={3} className={`text-(--color-text-on-primary) transition-transform duration-300 ${isChecked ? 'scale-100 opacity-100' : 'scale-0 opacity-0'}`} />
                 </div>
               </div>
             );
@@ -167,9 +169,9 @@ export function CustomizationOptions({ product, onPriceChange, onSelectionsChang
           return (
             <div
               key={option.name}
-              className={`p-4 rounded-xl bg-[var(--color-surface)]/50 border border-[var(--color-border)]/60 animate-fade-in-up ${delayClass}`}
+              className={`p-4 rounded-xl bg-(--color-surface)/50 border border-(--color-border)/60 animate-fade-in-up ${delayClass}`}
             >
-              <h4 className="text-sm md:text-base font-semibold text-[var(--color-text-primary)] mb-3">
+              <h4 className="text-sm md:text-base font-semibold text-(--color-text-primary) mb-3">
                 {option.name}
               </h4>
               <div className="flex flex-wrap gap-2.5">
@@ -185,8 +187,8 @@ export function CustomizationOptions({ product, onPriceChange, onSelectionsChang
                         hover:scale-[1.02] active:scale-[0.98]
                         cursor-pointer
                         ${isSelected
-                          ? 'text-[var(--color-text-on-primary)] shadow-[var(--shadow-glow)] border-transparent'
-                          : 'bg-[var(--color-surface)] border border-[var(--color-border)] text-[var(--color-text-secondary)] hover:border-[var(--color-primary)] hover:text-[var(--color-text-primary)]'
+                          ? 'text-(--color-text-on-primary) shadow-(--shadow-glow) border-transparent'
+                          : 'bg-(--color-surface) border border-(--color-border) text-(--color-text-secondary) hover:border-(--color-primary) hover:text-(--color-text-primary)'
                         }
                       `}
                     >
@@ -197,7 +199,7 @@ export function CustomizationOptions({ product, onPriceChange, onSelectionsChang
                         {choice.label}
                         {choice.extraPrice > 0 && (
                           <span className={`text-xs ${isSelected ? 'opacity-90 font-semibold' : 'opacity-70'}`}>
-                            (+${choice.extraPrice.toFixed(2)})
+                            (+{formatCurrencyPrice(choice.extraPrice, currencyLabel)})
                           </span>
                         )}
                       </span>

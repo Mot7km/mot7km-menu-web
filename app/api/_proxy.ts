@@ -1,8 +1,25 @@
 import { API_BASE_URL } from '../../src/lib/constants';
 
+export interface ProxyOptions {
+  revalidate?: number | false;
+  cacheControl?: string;
+  cache?: RequestCache;
+  softFailTelemetry?: boolean;
+}
+
+const STRIPPED_REQUEST_HEADERS = new Set([
+  'host',
+  'connection',
+  'content-length',
+  'origin',
+  'referer',
+  'accept-encoding',
+]);
+
 export async function proxyToBackend(
   path: string,
-  request: Request
+  request: Request,
+  options?: ProxyOptions
 ): Promise<Response> {
   const backendUrl = new URL(path, API_BASE_URL);
   backendUrl.search = new URL(request.url).search;
@@ -12,19 +29,36 @@ export async function proxyToBackend(
   const forwardHeaders = new Headers();
   for (const [key, value] of request.headers.entries()) {
     const lower = key.toLowerCase();
-    if (lower !== 'host' && lower !== 'connection') {
+    if (!STRIPPED_REQUEST_HEADERS.has(lower)) {
       forwardHeaders.set(key, value);
     }
   }
 
   try {
-    const response = await fetch(backendUrl, {
+    const fetchOptions: RequestInit & { next?: { revalidate?: number | false } } = {
       method: request.method,
       headers: forwardHeaders,
       body: isGetOrHead ? undefined : await request.arrayBuffer(),
-      cache: isGetOrHead ? undefined : 'no-store',
-      next: isGetOrHead ? { revalidate: 60 } : undefined,
-    });
+    };
+
+    if (!isGetOrHead || options?.cache === 'no-store' || options?.revalidate === 0) {
+      fetchOptions.cache = 'no-store';
+    } else {
+      fetchOptions.next = { revalidate: options?.revalidate ?? 60 };
+    }
+
+    const response = await fetch(backendUrl, fetchOptions);
+
+    if (
+      options?.softFailTelemetry &&
+      !response.ok &&
+      (response.status === 404 || response.status === 405 || response.status >= 500)
+    ) {
+      return Response.json(
+        { ok: true, forwarded: false, status: response.status },
+        { status: 202 }
+      );
+    }
 
     const headers = new Headers(response.headers);
     // fetch() decompresses body automatically; remove stale encoding/length headers
@@ -33,7 +67,10 @@ export async function proxyToBackend(
     headers.delete('transfer-encoding');
 
     if (isGetOrHead && response.ok) {
-      headers.set('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=300');
+      headers.set(
+        'Cache-Control',
+        options?.cacheControl || 'public, s-maxage=60, stale-while-revalidate=300'
+      );
     }
 
     return new Response(response.body, {
@@ -42,6 +79,13 @@ export async function proxyToBackend(
       headers,
     });
   } catch {
+    if (options?.softFailTelemetry) {
+      return Response.json(
+        { ok: true, forwarded: false, reason: 'upstream_unreachable' },
+        { status: 202 }
+      );
+    }
+
     return Response.json(
       { error: 'Unable to reach the backend service.' },
       { status: 502 }

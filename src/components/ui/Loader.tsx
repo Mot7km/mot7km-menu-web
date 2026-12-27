@@ -41,10 +41,10 @@ export const Loader: React.FC<LoaderProps> = ({
             WebkitMask: 'radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 3px))',
           }}
         />
-        <div className="absolute inset-[3px] rounded-full bg-[var(--color-background)]" />
+        <div className="absolute inset-0.75 rounded-full bg-(--color-background)" />
         <span className="sr-only">Loading</span>
       </div>
-      {text && <p className={`animate-pulse text-[var(--color-text-muted)] ${textClasses[variant]}`}>{text}</p>}
+      {text && <p className={`animate-pulse text-(--color-text-muted) ${textClasses[variant]}`}>{text}</p>}
     </div>
   );
 

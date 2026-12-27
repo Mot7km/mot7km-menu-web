@@ -164,15 +164,15 @@ export function SettingsMenu() {
             <div
               className="
                 rounded-2xl p-1.5
-                bg-[var(--color-surface)]/95 backdrop-blur-xl
-                border border-[var(--color-border)]/80
+                bg-(--color-surface)/95 backdrop-blur-xl
+                border border-(--color-border)/80
                 shadow-2xl shadow-black/15
                 space-y-1 text-sm
               "
             >
               {/* Language Section */}
               <div className="px-3 pt-2.5 pb-1">
-                <div className="flex items-center gap-1.5 pb-2 text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">
+                <div className="flex items-center gap-1.5 pb-2 text-[11px] font-semibold uppercase tracking-wider text-(--color-text-muted)">
                   <Globe className="h-3.5 w-3.5" />
                   <span>{t('settings.language')}</span>
                 </div>
@@ -188,8 +188,8 @@ export function SettingsMenu() {
                           flex-1 flex items-center justify-center gap-1.5 py-1.5 px-2.5 rounded-lg text-xs font-medium transition-all cursor-pointer
                           ${
                             isActive
-                              ? 'bg-[var(--color-primary)] text-[var(--color-text-on-primary)] shadow-sm'
-                              : 'bg-[var(--color-surface-subtle)] text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] hover:bg-[var(--color-surface-elevated)]'
+                              ? 'bg-(--color-primary) text-(--color-text-on-primary) shadow-sm'
+                              : 'bg-(--color-surface-subtle) text-(--color-text-secondary) hover:text-(--color-text-primary) hover:bg-(--color-surface-elevated)'
                           }
                         `}
                       >
@@ -202,11 +202,11 @@ export function SettingsMenu() {
               </div>
 
               {/* Divider */}
-              <div className="border-t border-[var(--color-border)]/40 my-1" />
+              <div className="border-t border-(--color-border)/40 my-1" />
 
               {/* Theme Section */}
               <div className="px-3 pt-1 pb-2">
-                <div className="flex items-center gap-1.5 pb-2 text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">
+                <div className="flex items-center gap-1.5 pb-2 text-[11px] font-semibold uppercase tracking-wider text-(--color-text-muted)">
                   <span>{t('settings.theme')}</span>
                 </div>
                 <div className="grid grid-cols-3 gap-1.5">
@@ -222,8 +222,8 @@ export function SettingsMenu() {
                           flex flex-col items-center justify-center gap-1 py-2 px-1.5 rounded-lg text-[11px] font-medium transition-all cursor-pointer
                           ${
                             isActive
-                              ? 'bg-[var(--color-primary)] text-[var(--color-text-on-primary)] shadow-sm'
-                              : 'bg-[var(--color-surface-subtle)] text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] hover:bg-[var(--color-surface-elevated)]'
+                              ? 'bg-(--color-primary) text-(--color-text-on-primary) shadow-sm'
+                              : 'bg-(--color-surface-subtle) text-(--color-text-secondary) hover:text-(--color-text-primary) hover:bg-(--color-surface-elevated)'
                           }
                         `}
                         title={mode.label}

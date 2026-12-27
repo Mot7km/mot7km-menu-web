@@ -1,330 +1,265 @@
 'use client';
 
-import { useTranslations } from 'next-intl';
-import { QrCode, Camera, Palette, RefreshCw, Languages, Moon, ArrowRight } from 'lucide-react';
-
-interface FeatureConfig {
-  id: 'qr' | 'cinematic' | 'customization' | 'sync' | 'bilingual' | 'themes';
-  icon: typeof QrCode;
-  span?: string;
-}
-
-const FEATURE_CONFIGS: FeatureConfig[] = [
-  { id: 'qr', icon: QrCode, span: 'sm:col-span-2' },
-  { id: 'cinematic', icon: Camera },
-  { id: 'customization', icon: Palette },
-  { id: 'sync', icon: RefreshCw },
-  { id: 'bilingual', icon: Languages },
-  { id: 'themes', icon: Moon, span: 'sm:col-span-2' },
-];
-
-/* ── QR (21×21, real finder patterns, not scannable) ── */
-const QR_PATTERN = [
-  '111111100000001111111',
-  '100000100000001000001',
-  '101110100000001011101',
-  '101110100000001011101',
-  '101110100000001011101',
-  '100000100000001000001',
-  '111111101010101111111',
-  '000000000000000000000',
-  '110101100010101001100',
-  '001010011010100110010',
-  '110011001010100101100',
-  '000000000000000000000',
-  '110010001010101001100',
-  '001101111010100110010',
-  '111111101010100101100',
-  '100000110101011001100',
-  '101110101010100110010',
-  '101110101010101001100',
-  '101110110101010110010',
-  '100000101010101001100',
-  '111111101010100110010',
-];
-
-function QrArt({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 21 21" className={className} fill="currentColor" aria-hidden>
-      {QR_PATTERN.map((row, y) =>
-        [...row].map((cell, x) =>
-          cell === '1' ? <rect key={`${x}-${y}`} x={x} y={y} width="1" height="1" /> : null
-        )
-      )}
-    </svg>
-  );
-}
-
-/* ── Preview visuals ──────────────────────────────────── */
-
-function MenuPreview() {
-  const items = [
-    { name: 'Flat White', price: '4.50' },
-    { name: 'Cardamom Latte', price: '5.00' },
-    { name: 'Basbousa', price: '6.00' },
-    { name: 'Cold Brew', price: '4.00' },
-  ];
-
-  return (
-    <div className="flex w-full flex-col rounded-xl border border-[var(--color-border)] bg-[var(--color-background)] p-3.5">
-      <p className="text-[10.5px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">
-        Today&rsquo;s Menu
-      </p>
-      <div className="mt-2.5 space-y-1.5">
-        {items.map((it) => (
-          <div key={it.name} className="flex items-baseline justify-between gap-3 text-[13px]">
-            <span className="truncate text-[var(--color-text-primary)]">{it.name}</span>
-            <span className="font-semibold tabular-nums text-[var(--color-text-secondary)]">
-              {it.price}
-            </span>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function PhotoStrip() {
-  const photos = [
-    { label: 'Hero', tint: 'bg-[var(--color-primary)]/20' },
-    { label: 'Gallery', tint: 'bg-[var(--color-accent)]/20' },
-    { label: 'Dish', tint: 'bg-[var(--color-text-primary)]/10' },
-  ];
-
-  return (
-    <div className="grid grid-cols-3 gap-2.5">
-      {photos.map((p) => (
-        <div key={p.label} className="flex flex-col gap-2">
-          <span className={['h-20 rounded-lg', p.tint].join(' ')} aria-hidden />
-          <span className="text-[11px] font-medium text-[var(--color-text-muted)]">{p.label}</span>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-function TypeSpecimen() {
-  return (
-    <div className="space-y-4">
-      <div className="flex items-end justify-between gap-4">
-        <div>
-          <p className="text-3xl font-bold leading-none text-[var(--color-text-primary)]">Aa</p>
-          <p className="mt-1.5 text-[11px] font-medium text-[var(--color-text-muted)]">English</p>
-        </div>
-        <div className="text-end">
-          <p className="text-3xl font-bold leading-none text-[var(--color-text-primary)]">أب</p>
-          <p className="mt-1.5 text-[11px] font-medium text-[var(--color-text-muted)]">العربية</p>
-        </div>
-      </div>
-      <div className="flex items-center gap-2">
-        <span className="h-7 w-7 rounded-md bg-[var(--color-primary)]" aria-hidden />
-        <span className="h-7 w-7 rounded-md bg-[var(--color-accent)]" aria-hidden />
-        <span className="h-7 w-7 rounded-md bg-[var(--color-text-primary)]" aria-hidden />
-        <span className="h-7 w-7 rounded-md border border-[var(--color-border)] bg-[var(--color-surface)]" aria-hidden />
-      </div>
-    </div>
-  );
-}
-
-function StockRow({
-  name,
-  status,
-  tone,
-}: {
-  name: string;
-  status: string;
-  tone: 'ok' | 'low';
-}) {
-  return (
-    <div className="flex items-center justify-between gap-3 rounded-lg border border-[var(--color-border)] bg-[var(--color-background)] px-3.5 py-2.5">
-      <span className="truncate text-[13.5px] text-[var(--color-text-primary)]">{name}</span>
-      <span
-        className={[
-          'shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-semibold tabular-nums',
-          tone === 'low'
-            ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400'
-            : 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400',
-        ].join(' ')}
-      >
-        {status}
-      </span>
-    </div>
-  );
-}
-
-function LiveStock() {
-  return (
-    <div className="space-y-2">
-      <StockRow name="Cardamom Latte" status="8 left" tone="ok" />
-      <StockRow name="Basbousa" status="Low · 2" tone="low" />
-      <StockRow name="Cold Brew" status="5 left" tone="ok" />
-    </div>
-  );
-}
-
-function BilingualSample() {
-  const rows = [
-    { en: 'Starters', ar: 'المقبلات' },
-    { en: 'Hot Drinks', ar: 'مشروبات ساخنة' },
-    { en: 'Desserts', ar: 'الحلويات' },
-  ];
-
-  return (
-    <div className="overflow-hidden rounded-xl border border-[var(--color-border)] bg-[var(--color-background)]">
-      <div className="flex items-center justify-between border-b border-[var(--color-border)] px-3.5 py-2.5 text-[10.5px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">
-        <span>Menu</span>
-        <span dir="rtl">القائمة</span>
-      </div>
-      <div className="space-y-2.5 p-3.5">
-        {rows.map((row) => (
-          <div key={row.en} className="flex items-center justify-between gap-3 text-[13px]">
-            <span className="text-[var(--color-text-primary)]">{row.en}</span>
-            <span className="text-[var(--color-text-primary)]" dir="rtl">
-              {row.ar}
-            </span>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function ThemePreview() {
-  const themes = [
-    {
-      label: 'Light',
-      wrap: 'bg-neutral-100 border-neutral-200',
-      inkStrong: 'bg-neutral-900',
-      ink: 'bg-neutral-500',
-      line: 'bg-neutral-300',
-      fill: 'bg-white',
-    },
-    {
-      label: 'Dark',
-      wrap: 'bg-neutral-950 border-neutral-800',
-      inkStrong: 'bg-white',
-      ink: 'bg-neutral-400',
-      line: 'bg-neutral-800',
-      fill: 'bg-neutral-900',
-    },
-  ];
-
-  return (
-    <div className="grid grid-cols-2 gap-3">
-      {themes.map((m) => (
-        <div key={m.label} className="flex flex-col gap-2">
-          <div className={['flex flex-col gap-3 rounded-xl border p-3.5', m.wrap].join(' ')}>
-            {/* Header row */}
-            <div className="flex items-center gap-2">
-              <span className={['h-2.5 w-2.5 rounded-sm', m.inkStrong].join(' ')} aria-hidden />
-              <span className={['h-1.5 w-12 rounded-full', m.ink].join(' ')} aria-hidden />
-            </div>
-
-            {/* Menu rows */}
-            <div className="space-y-2.5">
-              {[16, 20, 14].map((w, i) => (
-                <div key={i} className="flex items-center justify-between gap-3">
-                  <span
-                    className={['h-1.5 rounded-full', m.line].join(' ')}
-                    style={{ width: `${w * 4}px` }}
-                    aria-hidden
-                  />
-                  <span className={['h-1.5 w-6 rounded-full', m.line].join(' ')} aria-hidden />
-                </div>
-              ))}
-            </div>
-
-            {/* CTA bar */}
-            <div className={['h-7 w-full rounded-lg', m.fill].join(' ')} aria-hidden />
-          </div>
-          <span className="text-[11px] font-medium text-[var(--color-text-muted)]">{m.label}</span>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-/* ── Section ─────────────────────────────────────────── */
+import { useState } from 'react';
+import { useLocale } from 'next-intl';
+import { Check, Palette, QrCode, SlidersHorizontal, TrendingUp } from 'lucide-react';
 
 export function LandingFeatures() {
-  const t = useTranslations('landing.features');
+  const locale = useLocale();
+  const isRtl = locale === 'ar';
+
+  // Live tactile "Mot7km" merchant control state
+  const [availability, setAvailability] = useState<Record<string, boolean>>({
+    burger: true,
+    tiramisu: false,
+  });
+
+  const toggleItem = (id: string) => {
+    setAvailability((prev) => ({ ...prev, [id]: !prev[id] }));
+  };
 
   return (
-    <section id="features" className="border-t border-[var(--color-border)]">
-      <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-24 lg:px-8">
-        {/* Header */}
-        <div className="mx-auto max-w-3xl text-center">
-          <span className="text-xs font-semibold uppercase tracking-wider text-[var(--color-primary)]">
-            {t('sectionTag')}
-          </span>
-          <h2 className="mt-3 text-3xl font-bold tracking-tight text-[var(--color-text-primary)] sm:text-4xl md:text-5xl">
-            {t('title')}
+    <section
+      id="features"
+      className="border-t border-(--lp-border) bg-(--lp-bg) py-16 sm:py-24"
+    >
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        {/* Start-aligned Editorial Header (breaks centered-header monotony) */}
+        <div className="max-w-2xl text-start">
+          <p className="text-sm font-bold text-(--lp-accent)">
+            {isRtl ? 'تحكم كامل من مكان واحد' : 'Full operational control'}
+          </p>
+          <h2 className="mt-2.5 text-balance text-2xl sm:text-4xl font-extrabold tracking-tight leading-[1.18] text-(--lp-ink)">
+            {isRtl
+              ? 'أدوات عملية تزيد أرباح مطعمك وتوفّر وقتك من اليوم الأول'
+              : 'Practical tools built to grow your margin from day one'}
           </h2>
-          <p className="mt-4 text-base sm:text-lg text-[var(--color-text-secondary)] leading-relaxed">
-            {t('description')}
+          <p className="mt-3 text-pretty text-sm sm:text-base leading-relaxed text-(--lp-ink-secondary)">
+            {isRtl
+              ? 'وداعاً لملفات الـ PDF البطيئة وتكاليف إعادة الطباعة وعمولات التطبيقات. كل تفصيلة في متحكم مصممة لنتيجة تجارية فورية.'
+              : 'Leave slow PDFs, reprinting costs, and heavy commissions behind. Every tool directly saves time and grows revenue.'}
           </p>
         </div>
 
-        {/* Bento grid */}
-        <div className="mt-12 grid gap-4 sm:mt-16 sm:grid-cols-2 sm:gap-5 lg:grid-cols-4">
-          {FEATURE_CONFIGS.map((feat) => {
-            const Icon = feat.icon;
+        {/* Asymmetric Apple Bento Grid (7/5 then 5/7) */}
+        <div className="mt-12 grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6">
+          {/* Bento 1 (7 cols): Instant Merchant Control (Interactive Live Toggle) */}
+          <article className="lg:col-span-7 flex flex-col justify-between rounded-3xl border border-(--lp-border) bg-(--lp-bg-alt) p-6 sm:p-8">
+            <div>
+              <div className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-(--lp-accent-soft) text-(--lp-accent)">
+                <SlidersHorizontal size={20} strokeWidth={1.9} />
+              </div>
+              <h3 className="mt-4 text-xl sm:text-2xl font-extrabold text-(--lp-ink)">
+                {isRtl
+                  ? 'عدّل الأسعار وأخفِ الأصناف النافدة في ثانية'
+                  : 'Update prices & hide sold-out items in a second'}
+              </h3>
+              <p className="mt-2 max-w-xl text-sm leading-relaxed text-(--lp-ink-secondary)">
+                {isRtl
+                  ? 'نفد صنف من المطبخ أو تغيّر سعر الخامات؟ بضغطة واحدة من هاتفك يتحدّث المنيو على جميع الطاولات فوراً بدون إعادة طباعة.'
+                  : 'Sold out in the kitchen or updated a price? Flip one switch from your phone and every table updates immediately.'}
+              </p>
+            </div>
 
-            return (
-              <article
-                key={feat.id}
-                className={[
-                  'flex flex-col rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-6 transition-colors duration-200 hover:border-[var(--color-primary)]/40',
-                  feat.span ?? '',
-                ].join(' ')}
-              >
-                <div className="flex items-center gap-2.5">
-                  <Icon
-                    className="h-[18px] w-[18px] shrink-0 text-[var(--color-primary)]"
-                    strokeWidth={2}
-                  />
-                  <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">
-                    {t(`items.${feat.id}.tag`)}
-                  </span>
-                </div>
+            {/* Interactive Merchant Stock Control Console */}
+            <div className="mt-6 rounded-2xl border border-(--lp-border) bg-(--lp-surface) p-4 space-y-2.5 shadow-(--lp-shadow-card)">
+              <div className="flex items-center justify-between text-xs font-bold text-(--lp-ink-secondary) pb-1">
+                <span>{isRtl ? 'جرّب التحكم المباشر في المنيو:' : 'Try live menu availability:'}</span>
+                <span className="text-(--lp-accent)">{isRtl ? 'تحديث فوري' : 'Instant sync'}</span>
+              </div>
 
-                <h3 className="mt-4 text-lg font-bold leading-snug text-[var(--color-text-primary)]">
-                  {t(`items.${feat.id}.title`)}
-                </h3>
-
-                <p className="mt-2.5 text-sm leading-relaxed text-[var(--color-text-secondary)]">
-                  {t(`items.${feat.id}.description`)}
-                </p>
-
-                {/* Preview — flows naturally after text, no bottom pinning */}
-                <div className="mt-6">
-                  {feat.id === 'qr' && (
-                    <div className="grid grid-cols-1 items-center gap-4 sm:grid-cols-[auto_1fr] sm:gap-5">
-                      <QrArt className="mx-auto h-24 w-24 text-[var(--color-text-primary)] sm:mx-0 sm:h-28 sm:w-28" />
-                      <MenuPreview />
+              {[
+                {
+                  id: 'burger',
+                  name: isRtl ? 'سماش برجر كلاسيك' : 'Classic Smash Burger',
+                  price: isRtl ? '165 ج.م' : '165 EGP',
+                },
+                {
+                  id: 'tiramisu',
+                  name: isRtl ? 'تيراميسو إسبريسو' : 'Espresso Tiramisu',
+                  price: isRtl ? '95 ج.م' : '95 EGP',
+                },
+              ].map((item) => {
+                const isAvailable = availability[item.id];
+                return (
+                  <div
+                    key={item.id}
+                    className="flex items-center justify-between gap-3 rounded-xl border border-(--lp-border) bg-(--lp-bg-alt) px-3.5 py-2.5"
+                  >
+                    <div className="min-w-0">
+                      <p
+                        className={`truncate text-sm font-bold text-(--lp-ink) ${
+                          !isAvailable ? 'line-through opacity-60' : ''
+                        }`}
+                      >
+                        {item.name}
+                      </p>
+                      <p className="text-xs font-semibold text-(--lp-ink-secondary) tabular-nums">
+                        {item.price}
+                      </p>
                     </div>
-                  )}
-                  {feat.id === 'cinematic' && <PhotoStrip />}
-                  {feat.id === 'customization' && <TypeSpecimen />}
-                  {feat.id === 'sync' && <LiveStock />}
-                  {feat.id === 'bilingual' && <BilingualSample />}
-                  {feat.id === 'themes' && <ThemePreview />}
-                </div>
-              </article>
-            );
-          })}
-        </div>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={isAvailable}
+                      onClick={() => toggleItem(item.id)}
+                      className={`focus-ring inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-xs font-bold transition-colors cursor-pointer ${
+                        isAvailable
+                          ? 'border border-(--lp-success-border) bg-(--lp-success-soft) text-(--lp-success-ink)'
+                          : 'border border-(--lp-danger-border) bg-(--lp-danger-soft) text-(--lp-danger-ink)'
+                      }`}
+                    >
+                      <span>
+                        {isAvailable
+                          ? isRtl
+                            ? 'متاح للطلب'
+                            : 'Available'
+                          : isRtl
+                            ? 'مخفي (نفد)'
+                            : 'Sold Out'}
+                      </span>
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          </article>
 
-        {/* Footer strip */}
-        <div className="mt-8 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-sm text-[var(--color-text-secondary)]">
-          <span>Every feature is included in every plan.</span>
-          <a
-            href="#pricing"
-            className="inline-flex items-center gap-1.5 font-semibold text-[var(--color-primary)] transition-opacity hover:opacity-80"
-          >
-            See pricing
-            <ArrowRight className="h-3.5 w-3.5" />
-          </a>
+          {/* Bento 2 (5 cols): Direct Commercial Margin Math */}
+          <article className="lg:col-span-5 flex flex-col justify-between rounded-3xl border border-(--lp-border) bg-(--lp-bg-alt) p-6 sm:p-8">
+            <div>
+              <div className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-(--lp-success-soft) text-(--lp-success-ink)">
+                <TrendingUp size={20} strokeWidth={1.9} />
+              </div>
+              <h3 className="mt-4 text-xl sm:text-2xl font-extrabold text-(--lp-ink)">
+                {isRtl ? 'احتفظ بـ 100% من أرباح طلباتك' : 'Keep 100% of every order margin'}
+              </h3>
+              <p className="mt-2 text-sm leading-relaxed text-(--lp-ink-secondary)">
+                {isRtl
+                  ? 'الطلب يذهب مباشرة من العميل لواتساب مطعمك — بدون أي نسبة مقتطعة على الفاتورة.'
+                  : 'Orders go straight from your guest to your WhatsApp with zero per-order fees.'}
+              </p>
+            </div>
+
+            <div className="mt-6 space-y-2.5">
+              <div className="rounded-2xl border border-(--lp-danger-border) bg-(--lp-danger-soft) p-4 flex items-center justify-between gap-2">
+                <div>
+                  <p className="text-xs font-bold text-(--lp-danger-ink)">
+                    {isRtl ? 'تطبيقات العمولات (20%)' : 'Commission apps (20%)'}
+                  </p>
+                  <p className="mt-0.5 text-xs text-(--lp-ink-secondary)">
+                    {isRtl ? 'على طلب بقيمة 350 ج.م' : 'On a 350 EGP order'}
+                  </p>
+                </div>
+                <span className="text-base font-extrabold text-(--lp-danger-ink) tabular-nums shrink-0">
+                  {isRtl ? '−70 ج.م' : '−70 EGP'}
+                </span>
+              </div>
+
+              <div className="rounded-2xl border border-(--lp-success-border) bg-(--lp-success-soft) p-4 flex items-center justify-between gap-2">
+                <div>
+                  <p className="text-xs font-bold text-(--lp-success-ink)">
+                    {isRtl ? 'منيو واتساب «مُتحكِّم»' : 'Mot7km WhatsApp Menu'}
+                  </p>
+                  <p className="mt-0.5 text-xs text-(--lp-ink-secondary)">
+                    {isRtl ? 'اشتراك ثابت بدون أي نسب' : 'Flat subscription, zero cuts'}
+                  </p>
+                </div>
+                <span className="text-base font-extrabold text-(--lp-success-ink) tabular-nums shrink-0">
+                  {isRtl ? '0 ج.م عمولة' : '0 EGP fee'}
+                </span>
+              </div>
+            </div>
+          </article>
+
+          {/* Bento 3 (5 cols): 100% White-Label Brand & Bilingual */}
+          <article className="lg:col-span-5 flex flex-col justify-between rounded-3xl border border-(--lp-border) bg-(--lp-bg-alt) p-6 sm:p-8">
+            <div>
+              <div className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-(--lp-accent-soft) text-(--lp-accent)">
+                <Palette size={20} strokeWidth={1.9} />
+              </div>
+              <h3 className="mt-4 text-xl sm:text-2xl font-extrabold text-(--lp-ink)">
+                {isRtl ? 'هوية مطعمك 100% باللغتين' : '100% White-Label & bilingual'}
+              </h3>
+              <p className="mt-2 text-sm leading-relaxed text-(--lp-ink-secondary)">
+                {isRtl ? (
+                  <>
+                    ألوانك الخاصة للوضع النهاري والليلي، شعارك، وخطوطك بدون أي أثر لـ <bdi>Mot7km</bdi> في باقة <bdi>Pro Brand</bdi> — مع دعم أصيل للعربية <bdi>RTL</bdi> والإنجليزية <bdi>LTR</bdi>.
+                  </>
+                ) : (
+                  'Custom light and dark color palettes, your logo, and native Arabic RTL + English LTR with zero Mot7km branding on Pro Brand.'
+                )}
+              </p>
+            </div>
+
+            <div className="mt-6 flex flex-wrap gap-2">
+              {[
+                isRtl ? 'عربي RTL + إنجليزي LTR' : 'Arabic RTL + English LTR',
+                isRtl ? 'وضع ليلي ونهاري' : 'Light & Dark Mode',
+                '100% White-Label',
+              ].map((tag) => (
+                <span
+                  key={tag}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-(--lp-border) bg-(--lp-surface) px-3 py-1.5 text-xs font-bold text-(--lp-ink)"
+                >
+                  <Check size={13} strokeWidth={2.5} className="text-(--lp-success)" />
+                  <span>{tag}</span>
+                </span>
+              ))}
+            </div>
+          </article>
+
+          {/* Bento 4 (7 cols): Launch in 5 Minutes — 3-Step Strip */}
+          <article className="lg:col-span-7 flex flex-col justify-between rounded-3xl border border-(--lp-border) bg-(--lp-bg-alt) p-6 sm:p-8">
+            <div>
+              <div className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-(--lp-accent-soft) text-(--lp-accent)">
+                <QrCode size={20} strokeWidth={1.9} />
+              </div>
+              <h3 className="mt-4 text-xl sm:text-2xl font-extrabold text-(--lp-ink)">
+                {isRtl
+                  ? 'منيو مطعمك يعمل اليوم في 3 خطوات سريعة'
+                  : 'Go live today in 3 quick steps'}
+              </h3>
+              <p className="mt-2 text-sm leading-relaxed text-(--lp-ink-secondary)">
+                {isRtl
+                  ? 'لا تحتاج مبرمجاً أو مصمماً أو أجهزة كاشير إضافية — ابدأ خلال دقائق من هاتفك.'
+                  : 'No developer, designer, or extra hardware needed — launch from your phone in minutes.'}
+              </p>
+            </div>
+
+            <ol className="mt-6 grid grid-cols-1 sm:grid-cols-3 gap-3">
+              {[
+                {
+                  step: '01',
+                  title: isRtl ? 'سجّل مطعمك مجاناً' : 'Create free account',
+                  desc: isRtl ? 'اختر اسم ورابط المنيو الخاص بك بدون بطاقة ائتمان.' : 'Pick your store name and menu link.',
+                },
+                {
+                  step: '02',
+                  title: isRtl ? 'ارفع الأصناف والأسعار' : 'Add dishes & prices',
+                  desc: isRtl ? 'أضف الصور، رقم واتساب، وألوان علامتك.' : 'Upload photos, WhatsApp number & colors.',
+                },
+                {
+                  step: '03',
+                  title: isRtl ? 'اطبع الـ QR واستقبل الطلبات' : 'Print QR & sell today',
+                  desc: isRtl ? 'ضع الكود على الطاولات واستقبل الطلبات فوراً.' : 'Place QR codes on tables and start selling.',
+                },
+              ].map((s) => (
+                <li
+                  key={s.step}
+                  className="rounded-2xl border border-(--lp-border) bg-(--lp-surface) p-4"
+                >
+                  <span className="text-xs font-extrabold text-(--lp-accent) tabular-nums">
+                    {s.step}
+                  </span>
+                  <p className="mt-1.5 text-sm font-bold text-(--lp-ink)">{s.title}</p>
+                  <p className="mt-1 text-xs leading-relaxed text-(--lp-ink-secondary)">
+                    {s.desc}
+                  </p>
+                </li>
+              ))}
+            </ol>
+          </article>
         </div>
       </div>
     </section>

@@ -3,10 +3,13 @@
 import React, { useEffect, useRef, useCallback, useMemo } from 'react';
 import dynamic from 'next/dynamic';
 import { usePathname } from 'next/navigation';
+import { useLocale } from 'next-intl';
+import { ShoppingBag, ArrowRight, ArrowLeft } from 'lucide-react';
 import { useAppDispatch, useCartSummary, useCartDrawer } from '@/store/hooks';
-import { setBusinessName, setDrawerOpen } from '@/store/cartSlice';
-import { FloatingCartButton } from './CartButton';
-import { i18n } from '@/config/i18n';
+import { syncTenantCart, setDrawerOpen } from '@/store/cartSlice';
+import { extractBusinessNameFromPath } from '@/hooks/useLocale';
+import { useStore } from '@/store/storeHooks';
+import { formatCurrencyPrice } from '@/data/menu';
 
 const CartDrawer = dynamic(
   () => import('./CartDrawer').then((m) => m.CartDrawer),
@@ -16,21 +19,42 @@ const CartDrawer = dynamic(
 export function CartOverlay() {
   const dispatch = useAppDispatch();
   const pathname = usePathname();
+  const locale = useLocale();
+  const isRTL = locale === 'ar';
+  const ArrowIcon = isRTL ? ArrowLeft : ArrowRight;
 
-  // Centralized route parameter extraction
-  const currentBusinessName = useMemo(() => {
-    const segments = pathname.split('/').filter(Boolean);
-    const hasLocale = segments[0] && i18n.locales.includes(segments[0] as never);
-    const rawBusiness = hasLocale ? segments[1] : segments[0];
-    return rawBusiness ? decodeURIComponent(rawBusiness) : null;
-  }, [pathname]);
+  const {
+    tenantId,
+    businessName: storeBusinessName,
+    whatsappOrderingEnabled,
+    brandingFooter,
+    currencyLabel,
+  } = useStore();
 
-  // Synchronize tenant with Redux cart (clears cart if switching between different stores)
+  const currentBusinessName = useMemo(
+    () => extractBusinessNameFromPath(pathname) ?? null,
+    [pathname]
+  );
+
+  const effectiveTenantKey = useMemo(() => {
+    if (!currentBusinessName) return null;
+    if (tenantId && storeBusinessName.toLowerCase() === currentBusinessName.toLowerCase()) {
+      return tenantId;
+    }
+    return currentBusinessName;
+  }, [currentBusinessName, tenantId, storeBusinessName]);
+
+  // Synchronize tenant with Redux + localStorage cart
   useEffect(() => {
-    dispatch(setBusinessName(currentBusinessName));
-  }, [currentBusinessName, dispatch]);
+    dispatch(
+      syncTenantCart({
+        businessName: currentBusinessName,
+        tenantKey: effectiveTenantKey,
+      })
+    );
+  }, [currentBusinessName, effectiveTenantKey, dispatch]);
 
-  // Close the cart drawer immediately on navigation to prevent view transition overlap
+  // Close the cart drawer immediately on navigation
   useEffect(() => {
     dispatch(setDrawerOpen(false));
   }, [pathname, dispatch]);
@@ -45,7 +69,6 @@ export function CartOverlay() {
     clearCart,
   } = useCartDrawer();
 
-  // Prevent ghost touch events from re-opening the drawer immediately after close.
   const closeLockRef = useRef(false);
   const closeLockTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -75,20 +98,45 @@ export function CartOverlay() {
     };
   }, []);
 
-  // Only show the floating cart button on store pages (not on root / landing page)
   const isStorePage = Boolean(currentBusinessName);
 
-  if ((itemCount === 0 && !isDrawerOpen) || !isStorePage) {
+  if (!isStorePage || !whatsappOrderingEnabled || (itemCount === 0 && !isDrawerOpen)) {
     return null;
   }
 
+  const hasPromoBanner = brandingFooter?.mode === 'promo_banner';
+  const barBottomClass = hasPromoBanner ? 'bottom-13.5' : 'bottom-3';
+
   return (
     <>
-      <FloatingCartButton
-        itemCount={itemCount}
-        onOpenDrawer={handleOpen}
-        isVisible={!isDrawerOpen && itemCount > 0}
-      />
+      {/* Floating Bottom Cart Bar */}
+      {!isDrawerOpen && itemCount > 0 && (
+        <div className={`fixed ${barBottomClass} inset-x-0 z-40 px-3 sm:px-6 pointer-events-none`}>
+          <div className="mx-auto max-w-2xl pointer-events-auto">
+            <button
+              type="button"
+              onClick={handleOpen}
+              className="w-full flex items-center justify-between gap-3 rounded-2xl bg-linear-to-r from-(--color-primary) to-(--color-accent) px-4 py-3 text-(--color-on-primary) shadow-[0_10px_35px_rgba(0,0,0,0.22)] hover:brightness-105 active:scale-[0.99] transition-all cursor-pointer"
+            >
+              <div className="flex items-center gap-2.5 min-w-0">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-white/20">
+                  <ShoppingBag size={17} />
+                </span>
+                <span className="font-bold text-sm sm:text-base truncate">
+                  {isRTL
+                    ? `السلة (${itemCount}) · ${formatCurrencyPrice(totalPrice, currencyLabel)}`
+                    : `Cart (${itemCount}) · ${formatCurrencyPrice(totalPrice, currencyLabel)}`}
+                </span>
+              </div>
+
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-black/20 px-3 py-1.5 text-xs font-extrabold">
+                <span>{isRTL ? 'إتمام الطلب' : 'Checkout'}</span>
+                <ArrowIcon size={14} />
+              </span>
+            </button>
+          </div>
+        </div>
+      )}
 
       <CartDrawer
         isOpen={isDrawerOpen}

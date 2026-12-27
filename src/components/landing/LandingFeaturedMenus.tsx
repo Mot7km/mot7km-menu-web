@@ -1,15 +1,22 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useMemo } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
-import { MapPin, Phone, UtensilsCrossed, ArrowRight, ArrowLeft, Store } from 'lucide-react';
+import {
+  MapPin,
+  Phone,
+  UtensilsCrossed,
+  ArrowRight,
+  ArrowLeft,
+  Store,
+  RefreshCw,
+} from 'lucide-react';
 import { useTheme } from '@/hooks/useTheme';
-import { parseThemePalettes, withAlpha } from '@/config/theme';
-import { loadGoogleFont } from '@/helpers/fontLoader';
+import { useIsMounted } from '@/hooks/useClientSnapshot';
+import { parseThemePalettes } from '@/config/theme';
 import { useGetBusinessInfosQuery } from '@/store/menuApi';
-import { SocialLinkButton } from '@/components/icons';
 
 export function LandingFeaturedMenus() {
   const t = useTranslations('landing.featuredMenus');
@@ -18,370 +25,228 @@ export function LandingFeaturedMenus() {
   const ArrowIcon = isRTL ? ArrowLeft : ArrowRight;
 
   const { resolvedTheme } = useTheme();
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
+  const mounted = useIsMounted();
   const isDark = mounted ? resolvedTheme === 'dark' : false;
 
   const [pageNumber, setPageNumber] = useState<number>(1);
-  const pageSize = 12;
+  const pageSize = 9;
 
-  // Real API paginated business info endpoint: GET /api/menu/infos?pageNumber=&pageSize=
-  const { data: apiData, isLoading } = useGetBusinessInfosQuery({
+  const { data: apiData, isLoading, isError, refetch } = useGetBusinessInfosQuery({
     pageNumber,
     pageSize,
   });
 
-  const businesses = apiData?.items || [];
-
-  // Preload any custom Google Fonts returned for the businesses
-  useEffect(() => {
-    if (!businesses.length) return;
-    businesses.forEach((item) => {
-      const typo = item.businessIdentity?.typography;
-      if (typo?.arabicFont) loadGoogleFont(typo.arabicFont);
-      if (typo?.englishFont) loadGoogleFont(typo.englishFont);
-    });
-  }, [businesses]);
+  const businesses = useMemo(() => apiData?.items || [], [apiData]);
 
   return (
-    <section id="clients" className="relative py-16 sm:py-24 overflow-hidden">
+    <section
+      id="clients"
+      className="border-t border-(--lp-border) bg-(--lp-bg-alt) py-16 sm:py-24"
+    >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         {/* Section Header */}
-        <div className="mx-auto max-w-3xl text-center">
-          <span className="text-xs sm:text-sm font-bold uppercase tracking-widest text-[var(--color-primary)]">
-            {t('sectionTag')}
-          </span>
-          <h2 className="mt-2 text-3xl font-black tracking-tight text-[var(--color-text-primary)] sm:text-4xl md:text-5xl">
+        <div className="mx-auto max-w-2xl text-center">
+          <p className="text-sm font-bold text-(--lp-accent)">
+            {isRTL ? 'نماذج حية من عملائنا' : 'Live Partner Showcase'}
+          </p>
+          <h2 className="mt-2.5 text-balance text-2xl sm:text-4xl font-extrabold tracking-tight leading-[1.18] text-(--lp-ink)">
             {t('title')}
           </h2>
-          <p className="mt-4 text-base sm:text-lg text-[var(--color-text-secondary)] leading-relaxed">
+          <p className="mt-3 text-pretty text-sm sm:text-base leading-relaxed text-(--lp-ink-secondary)">
             {t('description')}
           </p>
         </div>
 
-        {/* Loading Skeletons */}
+        {/* Loading State */}
         {isLoading && !apiData ? (
-          <div className="mt-12 sm:mt-16 grid gap-6 sm:gap-8 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {[1, 2, 3].map((n) => (
               <div
                 key={n}
-                className="flex flex-col w-full h-96 rounded-3xl border border-[var(--color-border)] bg-[var(--color-surface)] overflow-hidden animate-pulse shadow-sm"
+                className="flex flex-col w-full rounded-3xl border border-(--lp-border) bg-(--lp-surface) overflow-hidden animate-pulse"
               >
-                <div className="relative w-full aspect-[4/2.2] bg-[var(--color-surface-subtle)]" />
-                <div className="p-6 flex-1 flex flex-col justify-between gap-4">
+                <div className="w-full aspect-16/9 bg-(--lp-bg-alt)" />
+                <div className="p-5 flex-1 flex flex-col justify-between gap-4">
                   <div className="space-y-3">
-                    <div className="h-6 w-3/4 bg-[var(--color-surface-subtle)] rounded-md" />
-                    <div className="h-4 w-full bg-[var(--color-surface-subtle)] rounded-md" />
+                    <div className="h-5 w-2/3 bg-(--lp-bg-alt) rounded-lg" />
+                    <div className="h-4 w-full bg-(--lp-bg-alt) rounded-lg" />
                   </div>
-                  <div className="h-10 w-full bg-[var(--color-surface-subtle)] rounded-full" />
+                  <div className="h-11 w-full bg-(--lp-bg-alt) rounded-full" />
                 </div>
               </div>
             ))}
           </div>
-        ) : businesses.length === 0 ? (
-          /* Empty State when no businesses found */
-          <div className="mt-12 sm:mt-16 flex flex-col items-center justify-center rounded-3xl border border-[var(--color-border)] bg-[var(--color-surface)] p-12 text-center shadow-sm">
-            <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[var(--color-surface-subtle)] text-[var(--color-text-muted)] mb-4">
-              <Store className="h-8 w-8 text-[var(--color-primary)]" />
-            </div>
-            <h3 className="text-lg sm:text-xl font-bold text-[var(--color-text-primary)]">
-              {t('emptyTitle')}
+        ) : isError && businesses.length === 0 ? (
+          /* Error State with clear recovery */
+          <div className="mt-12 flex flex-col items-center justify-center rounded-3xl border border-(--lp-border) bg-(--lp-surface) p-10 text-center">
+            <Store className="h-8 w-8 text-(--lp-accent) mb-3" />
+            <h3 className="text-base sm:text-lg font-bold text-(--lp-ink)">
+              {isRTL ? 'تعذّر تحميل القوائم الحية الآن' : 'Could not load live menus right now'}
             </h3>
-            <p className="mt-2 text-sm text-[var(--color-text-secondary)] max-w-md">
+            <p className="mt-1.5 text-sm text-(--lp-ink-secondary) max-w-md">
+              {isRTL
+                ? 'تحقق من اتصالك وأعد المحاولة لعرض قوائم المطاعم والكافيهات الشريكة.'
+                : 'Check your connection and retry to view live partner menus.'}
+            </p>
+            <button
+              type="button"
+              onClick={() => refetch()}
+              className="focus-ring mt-5 inline-flex min-h-11 items-center gap-2 rounded-full bg-(--lp-primary) hover:bg-(--lp-primary-hover) px-6 text-sm font-bold text-(--lp-on-primary) transition-colors cursor-pointer"
+            >
+              <RefreshCw size={15} />
+              <span>{isRTL ? 'إعادة المحاولة' : 'Try again'}</span>
+            </button>
+          </div>
+        ) : businesses.length === 0 ? (
+          /* Empty State */
+          <div className="mt-12 flex flex-col items-center justify-center rounded-3xl border border-(--lp-border) bg-(--lp-surface) p-12 text-center">
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-(--lp-accent-soft) text-(--lp-accent) mb-4">
+              <Store className="h-6 w-6" />
+            </div>
+            <h3 className="text-lg font-bold text-(--lp-ink)">{t('emptyTitle')}</h3>
+            <p className="mt-1.5 text-sm text-(--lp-ink-secondary) max-w-md">
               {t('emptyDescription')}
             </p>
           </div>
         ) : (
-          /* Businesses Cards Grid */
-          <div className="mt-12 sm:mt-16 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
+          /* Unified Apple-Grade Partner Cards (zero dynamic font injection, unified contrast) */
+          <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {businesses.map((item) => {
               const menuUrl = `/${locale}/${encodeURIComponent(item.businessName)}`;
               const displayName = item.displayBusinessName || item.businessName;
               const description = item.businessDescription || '';
 
-              // Resolve full semantic color palette using the central theme system
               const palettes = parseThemePalettes(item.businessIdentity?.colors);
-              const palette = isDark ? palettes.dark : palettes.light;
+              const brandAccent = isDark ? palettes.dark.primary : palettes.light.primary;
 
-              // Resolve custom typography with fallback font stacks
-              const typography = item.businessIdentity?.typography;
-              const requestedArabic = typography?.arabicFont?.trim();
-              const requestedEnglish = typography?.englishFont?.trim();
-
-              let arabicFont = 'Cairo';
-              if (
-                requestedArabic &&
-                requestedArabic.toLowerCase() !== 'cairo' &&
-                requestedArabic.toLowerCase() !== 'string'
-              ) {
-                arabicFont = requestedArabic;
-              }
-
-              let englishFont = 'Roboto';
-              if (
-                requestedEnglish &&
-                requestedEnglish.toLowerCase() !== 'roboto' &&
-                requestedEnglish.toLowerCase() !== 'string'
-              ) {
-                englishFont = requestedEnglish;
-              }
-
-              const customFontFamily = isRTL
-                ? `"${arabicFont}", "Cairo", -apple-system, BlinkMacSystemFont, sans-serif`
-                : `"${englishFont}", "Roboto", -apple-system, BlinkMacSystemFont, sans-serif`;
-
-              // Cover and logo from header or identity fallbacks
-              const cover =
-                item.header?.backGroundImage ||
-                item.header?.coverUrl ||
-                'https://images.unsplash.com/photo-1501339847302-ac426a4a7cbb?w=800&auto=format&fit=crop&q=80';
+              const cover = item.header?.backGroundImage || item.header?.coverUrl || null;
               const logo =
-                item.header?.logo ||
-                item.header?.logoUrl ||
-                item.businessIdentity?.logo ||
-                'https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?w=200&auto=format&fit=crop&q=80';
-
-              // Location info from top-level or header address
+                item.header?.logo || item.header?.logoUrl || item.businessIdentity?.logo || null;
               const locationText = item.header?.addressDetails?.formattedAddress || '';
-
               const phoneNumber = item.header?.phoneNumber;
-              const socialLinks = item.header?.socialLinks || item.header?.socials;
 
               return (
-                <article
+                <Link
                   key={item.businessName}
-                  className="group relative flex flex-col w-full h-full rounded-3xl overflow-hidden
-                    shadow-md hover:shadow-2xl hover:-translate-y-2
-                    transition-all duration-300 ease-out cursor-pointer"
-                  style={{
-                    backgroundColor: palette.surface,
-                    border: `1.5px solid ${palette.border}`,
-                    fontFamily: customFontFamily,
-                  }}
+                  href={menuUrl}
+                  className="focus-ring group flex flex-col w-full h-full overflow-hidden rounded-3xl border border-(--lp-border) bg-(--lp-surface) shadow-(--lp-shadow-card) transition-transform duration-200 hover:-translate-y-1"
                 >
-                  {/* Full Card Clickable Stretched Link */}
-                  <Link
-                    href={menuUrl}
-                    className="absolute inset-0 z-0 focus:outline-none focus-visible:ring-2 rounded-3xl"
-                    style={{
-                      touchAction: 'manipulation',
-                      outlineColor: palette.primary,
-                    }}
-                    aria-label={displayName}
-                  />
-
-                  {/* 1. Hero Cover Image Area */}
-                  <div className="relative w-full aspect-[4/2.2] overflow-hidden bg-gray-900 flex-shrink-0 pointer-events-none">
-                    <Image
-                      src={cover}
-                      alt={displayName}
-                      fill
-                      sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-                      className="object-cover opacity-90 group-hover:scale-105 transition-transform duration-700 ease-out"
-                    />
-
-                    {/* Gradient overlay */}
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent" />
-
-                    {/* Social Media Links (Safe max-width wrapping container preventing side cutoffs) */}
-                    {socialLinks && (
-                      <div className="absolute top-3.5 end-3.5 z-30 flex flex-wrap items-center justify-end gap-1.5 max-w-[150px] pointer-events-auto">
-                        {socialLinks.instagram && (
-                          <SocialLinkButton
-                            platform="instagram"
-                            url={socialLinks.instagram}
-                            size={26}
-                            iconSize={12}
-                            defaultBg={withAlpha(palette.surface, 0.85)}
-                            defaultColor={palette.textPrimary}
-                            defaultBorder={`1px solid ${withAlpha(palette.border, 0.6)}`}
-                            className="backdrop-blur-md"
-                          />
-                        )}
-                        {socialLinks.facebook && (
-                          <SocialLinkButton
-                            platform="facebook"
-                            url={socialLinks.facebook}
-                            size={26}
-                            iconSize={12}
-                            defaultBg={withAlpha(palette.surface, 0.85)}
-                            defaultColor={palette.textPrimary}
-                            defaultBorder={`1px solid ${withAlpha(palette.border, 0.6)}`}
-                            className="backdrop-blur-md"
-                          />
-                        )}
-                        {socialLinks.tiktok && (
-                          <SocialLinkButton
-                            platform="tiktok"
-                            url={socialLinks.tiktok}
-                            size={26}
-                            iconSize={12}
-                            defaultBg={withAlpha(palette.surface, 0.85)}
-                            defaultColor={palette.textPrimary}
-                            defaultBorder={`1px solid ${withAlpha(palette.border, 0.6)}`}
-                            className="backdrop-blur-md"
-                          />
-                        )}
-                        {socialLinks.whatsapp && (
-                          <SocialLinkButton
-                            platform="whatsapp"
-                            url={socialLinks.whatsapp}
-                            size={26}
-                            iconSize={12}
-                            defaultBg={withAlpha(palette.surface, 0.85)}
-                            defaultColor={palette.textPrimary}
-                            defaultBorder={`1px solid ${withAlpha(palette.border, 0.6)}`}
-                            className="backdrop-blur-md"
-                          />
-                        )}
+                  {/* Cover Media with crisp 1px inner edge outline */}
+                  <div className="relative w-full aspect-16/9 overflow-hidden bg-(--lp-bg-alt) shrink-0">
+                    {cover ? (
+                      <Image
+                        src={cover}
+                        alt={displayName}
+                        fill
+                        loading="lazy"
+                        sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                        className="object-cover transition-transform duration-500 group-hover:scale-105"
+                      />
+                    ) : (
+                      <div className="flex h-full w-full items-center justify-center bg-(--lp-bg-alt) text-(--lp-ink-muted)">
+                        <UtensilsCrossed size={28} strokeWidth={1.5} />
                       </div>
                     )}
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 bg-linear-to-t from-black/60 via-black/15 to-transparent outline -outline-offset-1 outline-black/10 dark:outline-white/10"
+                    />
 
-                    {/* Location Badge on cover */}
                     {locationText && (
-                      <div
-                        className="absolute bottom-3 end-4 z-20 pointer-events-none flex items-center gap-1.5 rounded-full backdrop-blur-md px-3 py-1 text-[11px] font-medium shadow-sm border"
-                        style={{
-                          backgroundColor: isDark ? 'rgba(0, 0, 0, 0.75)' : 'rgba(0, 0, 0, 0.65)',
-                          borderColor: withAlpha(palette.border, 0.4),
-                          color: '#FFFFFF',
-                        }}
-                      >
-                        <MapPin size={12} style={{ color: palette.primary }} />
-                        <span className="truncate max-w-[160px]">{locationText}</span>
+                      <div className="absolute bottom-3 inset-s-3 inline-flex max-w-[82%] items-center gap-1.5 rounded-full bg-black/70 px-3 py-1 text-xs font-medium text-white backdrop-blur-sm">
+                        <MapPin size={12} className="shrink-0" />
+                        <span className="truncate">{locationText}</span>
                       </div>
                     )}
                   </div>
 
-                  {/* 2. Content Zone */}
-                  <div className="flex flex-col flex-1 p-5 sm:p-6 justify-between gap-4 pointer-events-none">
-                    <div className="flex flex-col gap-3">
-                      {/* Logo and Business Name Row */}
-                      <div className="flex items-center gap-3.5 -mt-10 relative z-20">
-                        <div
-                          className="relative h-14 w-14 sm:h-16 sm:w-16 flex-shrink-0 overflow-hidden rounded-2xl shadow-lg border-2"
-                          style={{
-                            backgroundColor: palette.surface,
-                            borderColor: palette.primary,
-                            boxShadow: `0 4px 14px 0 ${withAlpha(palette.primary, 0.25)}`,
-                          }}
-                        >
-                          <Image
-                            src={logo}
-                            alt={`${displayName} logo`}
-                            fill
-                            className="object-cover"
-                            sizes="64px"
-                          />
+                  {/* Unified Card Content */}
+                  <div className="flex flex-1 flex-col justify-between gap-4 p-5">
+                    <div className="space-y-2.5">
+                      <div className="flex items-center gap-3">
+                        <div className="relative flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-(--lp-border) bg-(--lp-bg-alt)">
+                          {logo ? (
+                            <Image
+                              src={logo}
+                              alt={`${displayName} logo`}
+                              fill
+                              loading="lazy"
+                              className="object-cover"
+                              sizes="48px"
+                            />
+                          ) : (
+                            <span className="text-base font-extrabold text-(--lp-accent)">
+                              {displayName.slice(0, 1)}
+                            </span>
+                          )}
                         </div>
-                        <div className="flex flex-col min-w-0 pt-2">
-                          <h3
-                            className="font-black text-lg sm:text-xl leading-snug tracking-tight truncate"
-                            style={{ color: palette.textPrimary }}
-                          >
+                        <div className="min-w-0 flex-1">
+                          <h3 className="truncate text-base font-extrabold text-(--lp-ink) group-hover:text-(--lp-accent) transition-colors">
                             {displayName}
                           </h3>
+                          <div className="mt-0.5 flex items-center gap-1.5 text-xs text-(--lp-ink-secondary)">
+                            <span
+                              aria-hidden="true"
+                              className="h-2 w-2 rounded-full shrink-0"
+                              style={{ backgroundColor: brandAccent }}
+                            />
+                            <span dir="ltr" className="truncate font-mono">
+                              @{item.businessName}
+                            </span>
+                          </div>
                         </div>
                       </div>
 
-                      {/* Business Description */}
                       {description && (
-                        <p
-                          className="text-xs sm:text-sm line-clamp-2 leading-relaxed font-normal"
-                          style={{ color: palette.textSecondary }}
-                        >
+                        <p className="text-sm line-clamp-2 leading-relaxed text-(--lp-ink-secondary)">
                           {description}
                         </p>
                       )}
 
-                      {/* Contact metadata row */}
                       {phoneNumber && (
-                        <div
-                          className="flex flex-wrap items-center gap-4 pt-1"
-                          style={{ borderColor: palette.border }}
-                        >
-                          <div
-                            className="flex items-center gap-1.5 text-xs font-medium"
-                            style={{ color: palette.textSecondary }}
-                          >
-                            <Phone size={13} style={{ color: palette.primary }} />
-                            <span className="font-mono">{phoneNumber}</span>
-                          </div>
+                        <div className="flex items-center gap-1.5 text-xs font-medium text-(--lp-ink-secondary)">
+                          <Phone size={13} className="text-(--lp-accent) shrink-0" />
+                          <span dir="ltr" className="font-mono tabular-nums">
+                            {phoneNumber}
+                          </span>
                         </div>
                       )}
                     </div>
 
-                    {/* 3. Footer Bar: Handle & Action Button */}
-                    <div
-                      className="mt-auto pt-4 flex items-center justify-between border-t gap-3"
-                      style={{ borderColor: palette.border }}
-                    >
-                      {/* Handle Badge */}
-                      <div className="flex flex-col min-w-0">
-                        <span
-                          className="text-[9px] sm:text-[10px] font-bold uppercase tracking-wider opacity-70"
-                          style={{ color: palette.textSecondary }}
-                        >
-                          {t('menuHandle')}
-                        </span>
-                        <span
-                          className="font-mono text-xs sm:text-sm font-black truncate"
-                          style={{ color: palette.textPrimary }}
-                        >
-                          @{item.businessName}
-                        </span>
-                      </div>
-
-                      {/* Action Button — now a real Link so it always navigates */}
-                      <div className="relative z-10 flex-shrink-0 pointer-events-auto">
-                        <Link
-                          href={menuUrl}
-                          aria-label={t('viewMenu')}
-                          className="inline-flex items-center justify-center gap-2
-                            min-h-[40px] px-4 sm:px-5 py-2 rounded-full
-                            text-xs sm:text-sm font-bold shadow-md
-                            active:scale-95 transition-all duration-200 ease-out cursor-pointer
-                            focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
-                          style={{
-                            backgroundColor: palette.primary,
-                            color: palette.onPrimary,
-                            boxShadow: `0 4px 14px 0 ${withAlpha(palette.primary, 0.35)}`,
-                          }}
-                        >
-                          <UtensilsCrossed size={14} className="flex-shrink-0" />
-                          <span>{t('viewMenu')}</span>
-                          <ArrowIcon size={14} />
-                        </Link>
-                      </div>
+                    {/* Clear Full-Width Action Bar */}
+                    <div className="mt-auto flex min-h-11 items-center justify-between rounded-2xl border border-(--lp-border) bg-(--lp-bg-alt) px-4 text-sm font-bold text-(--lp-ink) transition-colors group-hover:border-(--lp-accent-border) group-hover:bg-(--lp-accent-soft) group-hover:text-(--lp-accent)">
+                      <span className="inline-flex items-center gap-2">
+                        <UtensilsCrossed size={15} />
+                        <span>{t('viewMenu')}</span>
+                      </span>
+                      <ArrowIcon size={16} />
                     </div>
                   </div>
-                </article>
+                </Link>
               );
             })}
           </div>
         )}
 
-        {/* Pagination bar if totalPages > 1 */}
+        {/* Pagination (44px+ touch targets) */}
         {apiData && apiData.totalPages > 1 && (
-          <div className="mt-12 flex items-center justify-center gap-3">
+          <div className="mt-10 flex items-center justify-center gap-3">
             <button
+              type="button"
               onClick={() => setPageNumber((p) => Math.max(1, p - 1))}
               disabled={!apiData.hasPreviousPage || pageNumber <= 1}
-              className="rounded-full px-5 py-2.5 text-xs sm:text-sm font-bold border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-secondary)] disabled:opacity-40 disabled:cursor-not-allowed hover:enabled:border-[var(--color-primary)] hover:enabled:text-[var(--color-primary)] transition-all duration-200 cursor-pointer shadow-sm"
+              className="focus-ring min-h-11 rounded-full border border-(--lp-border-strong) bg-(--lp-surface) px-5 text-sm font-semibold text-(--lp-ink) hover:bg-(--lp-bg) disabled:opacity-40 cursor-pointer"
             >
               {t('previousPage')}
             </button>
-            <span className="text-xs sm:text-sm font-semibold text-[var(--color-text-secondary)] px-2">
+            <span className="px-2 text-sm font-semibold text-(--lp-ink-secondary) tabular-nums">
               {t('pageOf', { current: apiData.pageNumber, total: apiData.totalPages })}
             </span>
             <button
+              type="button"
               onClick={() => setPageNumber((p) => Math.min(apiData.totalPages, p + 1))}
               disabled={!apiData.hasNextPage || pageNumber >= apiData.totalPages}
-              className="rounded-full px-5 py-2.5 text-xs sm:text-sm font-bold border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-secondary)] disabled:opacity-40 disabled:cursor-not-allowed hover:enabled:border-[var(--color-primary)] hover:enabled:text-[var(--color-primary)] transition-all duration-200 cursor-pointer shadow-sm"
+              className="focus-ring min-h-11 rounded-full border border-(--lp-border-strong) bg-(--lp-surface) px-5 text-sm font-semibold text-(--lp-ink) hover:bg-(--lp-bg) disabled:opacity-40 cursor-pointer"
             >
               {t('nextPage')}
             </button>

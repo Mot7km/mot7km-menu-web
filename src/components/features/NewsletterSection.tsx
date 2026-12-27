@@ -9,9 +9,9 @@ export function NewsletterSection() {
   return (
     <section className="relative w-full py-16 px-4 sm:px-6 lg:px-8 overflow-hidden">
       {/* Background effects */}
-      <div className="absolute inset-0 bg-[var(--color-surface)] border-t border-[var(--color-divider)]" />
-      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-96 h-48 bg-[var(--color-primary)]/6 blur-[80px] rounded-full pointer-events-none" />
-      <div className="absolute bottom-0 right-0 w-72 h-72 bg-[var(--color-accent)]/5 blur-[80px] rounded-full pointer-events-none" />
+      <div className="absolute inset-0 bg-(--color-surface) border-t border-(--color-divider)" />
+      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-96 h-48 bg-(--color-primary)/6 blur-[80px] rounded-full pointer-events-none" />
+      <div className="absolute bottom-0 right-0 w-72 h-72 bg-(--color-accent)/5 blur-[80px] rounded-full pointer-events-none" />
 
       <div className="relative z-10 max-w-3xl mx-auto flex flex-col items-center text-center gap-4">
         {/* Icon with gradient glow */}
@@ -28,19 +28,19 @@ export function NewsletterSection() {
 
         {/* Badge */}
         <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full
-          bg-[var(--color-primary-50)] border border-[var(--color-primary-100)]
-          text-[var(--color-primary)] text-xs font-semibold uppercase tracking-wider">
+          bg-(--color-primary-50) border border-(--color-primary-100)
+          text-(--color-primary) text-xs font-semibold uppercase tracking-wider">
           <Sparkles size={12} />
           <span>{t('discountBadge')}</span>
         </div>
 
         <h2
-          className="text-3xl md:text-4xl font-extrabold text-[var(--color-text-primary)]"
+          className="text-3xl md:text-4xl font-extrabold text-(--color-text-primary)"
           style={{ fontFamily: 'var(--font-display)' }}
         >
           {t('title')}
         </h2>
-        <p className="text-base text-[var(--color-text-secondary)] max-w-md">
+        <p className="text-base text-(--color-text-secondary) max-w-md">
           {t('subtitle')}
         </p>
 
@@ -51,25 +51,25 @@ export function NewsletterSection() {
           <div className="flex-1 relative group">
             {/* Gradient border on focus */}
             <div
-              className="absolute -inset-[1px] rounded-xl opacity-0
+              className="absolute -inset-px rounded-xl opacity-0
                 group-focus-within:opacity-100
                 transition-opacity duration-500 pointer-events-none"
               style={{ background: 'var(--gradient-primary)', padding: '1px' }}
             >
-              <div className="w-full h-full rounded-xl bg-[var(--color-background)]" />
+              <div className="w-full h-full rounded-xl bg-(--color-background)" />
             </div>
             <input
               type="email"
               required
               placeholder={t('placeholder')}
               className="relative w-full h-12 px-4 rounded-xl
-                border border-[var(--color-border)]
-                bg-[var(--color-background)]
+                border border-(--color-border)
+                bg-(--color-background)
                 focus:border-transparent focus:outline-none
                 transition-all
-                placeholder:text-[var(--color-text-muted)]
+                placeholder:text-(--color-text-muted)
                 shadow-sm
-                group-focus-within:shadow-[var(--shadow-glow)]"
+                group-focus-within:shadow-(--shadow-glow)"
             />
           </div>
           <button

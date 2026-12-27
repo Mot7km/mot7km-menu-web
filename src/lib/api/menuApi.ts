@@ -11,32 +11,41 @@ import type {
   ApiProductDetails,
   ApiReviewItem,
   ApiReviewRequest,
+  ApiStoreHeader,
   CompleteStoreData,
 } from '../types/menuApi';
+
+interface FetchApiOptions extends RequestInit {
+  revalidateSeconds?: number;
+  timeoutMs?: number;
+}
 
 /**
  * Generic fetcher for Web Menu API endpoints.
  * Response media type: text/plain (JSON body).
  */
-async function fetchApi<T>(path: string, options?: RequestInit): Promise<T | null> {
+async function fetchApi<T>(path: string, options?: FetchApiOptions): Promise<T | null> {
   const url = typeof window === 'undefined' ? `${API_BASE_URL}${path}` : path;
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 15000);
+  const { revalidateSeconds = 60, timeoutMs = 15000, ...fetchInit } = options ?? {};
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const res = await fetch(url, {
-      ...options,
-      signal: options?.signal || controller.signal,
+      ...fetchInit,
+      signal: fetchInit.signal || controller.signal,
       headers: {
         Accept: 'text/plain, application/json',
         'Content-Type': 'application/json',
-        ...options?.headers,
+        ...fetchInit.headers,
       },
-      // Revalidate cache every 60s for high performance SSR + fresh updates
-      next: { revalidate: 60 },
+      // Revalidate cache cleanly for SSR + fresh updates
+      next: { revalidate: revalidateSeconds },
     });
 
     if (!res.ok) {
-      console.warn(`[WebMenuAPI] ${options?.method || 'GET'} ${path} responded with status ${res.status}`);
+      if (res.status !== 404) {
+        console.warn(`[WebMenuAPI] ${fetchInit.method || 'GET'} ${path} responded with status ${res.status}`);
+      }
       return null;
     }
 
@@ -61,7 +70,7 @@ async function fetchApi<T>(path: string, options?: RequestInit): Promise<T | nul
 }
 
 /**
- * Web Menu API Client — implements exactly the endpoints defined in the API spec.
+ * Web Menu API Client — implements the endpoints defined in the API spec.
  */
 export const webMenuApi = {
   /** GET /api/menu/businesses — Get all business names. */
@@ -89,9 +98,43 @@ export const webMenuApi = {
     return fetchApi<ApiBusinessInfo>(`/api/menu/${encodeURIComponent(businessName)}/info`);
   },
 
-  /** GET /api/menu/{businessName}/sliders — Get promotional sliders and carousel banners. */
-  async getBusinessSliders(businessName: string): Promise<ApiSlidersResponse | null> {
-    return fetchApi<ApiSlidersResponse>(`/api/menu/${encodeURIComponent(businessName)}/sliders`);
+  /** GET /api/menu/header/{tenantId} — Get extended header flags (brandingFooter, whatsapp, reviewBoost). */
+  async getHeaderByTenantId(tenantId: string | number): Promise<ApiStoreHeader | null> {
+    return fetchApi<ApiStoreHeader>(`/api/menu/header/${encodeURIComponent(String(tenantId))}`, {
+      revalidateSeconds: 60,
+      timeoutMs: 4000,
+    });
+  },
+
+  /**
+   * GET /api/menu/{businessName}/sliders or GET /api/menu/sliders?tenantId=...&branchId=...
+   * Uses short revalidation (30s) so Happy Hour / scheduled sliders update on time.
+   */
+  async getBusinessSliders(
+    businessName: string,
+    branchId?: string | number | null,
+    tenantId?: string | number | null
+  ): Promise<ApiSlidersResponse | null> {
+    if (tenantId) {
+      const qs = new URLSearchParams({ tenantId: String(tenantId) });
+      if (branchId !== undefined && branchId !== null && String(branchId) !== '') {
+        qs.set('branchId', String(branchId));
+      }
+      const res = await fetchApi<ApiSlidersResponse>(`/api/menu/sliders?${qs.toString()}`, {
+        revalidateSeconds: 30,
+      });
+      if (res) return res;
+    }
+
+    const branchQuery =
+      branchId !== undefined && branchId !== null && String(branchId) !== ''
+        ? `?branchId=${encodeURIComponent(String(branchId))}`
+        : '';
+
+    return fetchApi<ApiSlidersResponse>(
+      `/api/menu/${encodeURIComponent(businessName)}/sliders${branchQuery}`,
+      { revalidateSeconds: 30 }
+    );
   },
 
   /** GET /api/menu/{businessName}/categories — Get all categories for the business menu. */
@@ -177,22 +220,20 @@ export const webMenuApi = {
 
   /**
    * High-level aggregator that resolves the complete store data by calling
-   * specialised endpoints:
-   * - GET /api/menu/{businessName}/info for theme, branding, headers, identity
-   * - GET /api/menu/{businessName}/sliders for promotional sliders
-   * - GET /api/menu/{businessName}/categories for category taxonomy
-   * - GET /api/menu/{businessName}/products for products list
+   * specialised endpoints.
    */
   getCompleteStoreData: cache(async (customBusinessName?: string): Promise<CompleteStoreData> => {
     const businessName = customBusinessName;
 
     if (!businessName) {
       return {
+        tenantId: null,
         businessName: '',
         displayBusinessName: '',
         menuId: 0,
         identity: null,
         header: null,
+        brandingFooter: null,
         sliders: null,
         sliderHeader: null,
         categories: null,
@@ -208,7 +249,54 @@ export const webMenuApi = {
     ]);
 
     const identity = infoRes?.businessIdentity || null;
-    const header = infoRes?.header || null;
+    const rawHeader = infoRes?.header || null;
+    const resolvedTenantId =
+      infoRes?.tenantId ?? infoRes?.id ?? rawHeader?.tenantId ?? identity?.id ?? null;
+
+    let extraHeader: ApiStoreHeader | null = null;
+    const hasEmbeddedBrandingFooter = Boolean(
+      infoRes?.brandingFooter || rawHeader?.brandingFooter
+    );
+    if (resolvedTenantId && !hasEmbeddedBrandingFooter) {
+      extraHeader = await webMenuApi.getHeaderByTenantId(String(resolvedTenantId));
+    }
+
+    const header: ApiStoreHeader | null =
+      rawHeader || extraHeader || infoRes
+        ? {
+            ...rawHeader,
+            ...extraHeader,
+            tenantId: resolvedTenantId ?? extraHeader?.tenantId ?? rawHeader?.tenantId,
+            brandingFooter:
+              extraHeader?.brandingFooter ??
+              rawHeader?.brandingFooter ??
+              infoRes?.brandingFooter ??
+              null,
+            whatsappOrderingEnabled:
+              extraHeader?.whatsappOrderingEnabled ??
+              rawHeader?.whatsappOrderingEnabled ??
+              infoRes?.whatsappOrderingEnabled ??
+              null,
+            whatsapp:
+              extraHeader?.whatsapp ??
+              rawHeader?.whatsapp ??
+              infoRes?.whatsapp ??
+              rawHeader?.whatsappNumber ??
+              infoRes?.whatsappNumber ??
+              null,
+            minOrderAmount:
+              extraHeader?.minOrderAmount ??
+              rawHeader?.minOrderAmount ??
+              infoRes?.minOrderAmount ??
+              null,
+            googleMapsReviewUrl:
+              extraHeader?.googleMapsReviewUrl ??
+              rawHeader?.googleMapsReviewUrl ??
+              infoRes?.googleMapsReviewUrl ??
+              null,
+          }
+        : null;
+
     if (infoRes?.businessDescription && header && !header.slogan) {
       header.slogan = infoRes.businessDescription;
     }
@@ -242,11 +330,13 @@ export const webMenuApi = {
     });
 
     return {
+      tenantId: resolvedTenantId ? String(resolvedTenantId) : null,
       businessName: infoRes?.businessName || businessName,
       displayBusinessName: infoRes?.displayBusinessName || infoRes?.businessName || businessName,
       menuId: 0,
       identity,
       header,
+      brandingFooter: header?.brandingFooter ?? null,
       sliders,
       sliderHeader,
       categories: categories.length > 0 ? categories : null,

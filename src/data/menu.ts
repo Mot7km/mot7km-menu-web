@@ -26,17 +26,41 @@ export interface Product {
   rating: string;
   image: string;
   featured?: boolean;
+  isAvailable?: boolean;
   category?: string;
+  categoryId?: number;
   ingredients?: string[];
   customizationOptions?: CustomizationOption[];
   reviews?: Review[];
 }
 
-export const computeTotalPrice = (
+/**
+ * Parses a price string like "120", "120.50 ج.م", or "$12.50" into a finite number.
+ */
+export function parseNumericPrice(price: string | number | null | undefined): number {
+  if (typeof price === 'number') {
+    return Number.isFinite(price) ? price : 0;
+  }
+  if (!price) return 0;
+  const normalized = String(price).replace(/,/g, '').replace(/[^0-9.]/g, '');
+  const parsed = Number.parseFloat(normalized);
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
+/**
+ * Formats a numeric price cleanly using the store's currency label.
+ */
+export function formatCurrencyPrice(amount: number, currencyLabel = 'ج.م'): string {
+  const safe = Number.isFinite(amount) ? amount : 0;
+  const formatted = Number.isInteger(safe) ? String(safe) : safe.toFixed(2);
+  return `${formatted} ${currencyLabel}`;
+}
+
+export const computeNumericTotalPrice = (
   product: Product,
   selections: Record<string, string>
-): string => {
-  const numericPrice = parseFloat(product.price.replace(/[^0-9.]/g, '')) || 0;
+): number => {
+  const numericPrice = parseNumericPrice(product.price);
   let extraTotal = 0;
 
   if (product.customizationOptions) {
@@ -49,5 +73,13 @@ export const computeTotalPrice = (
     }
   }
 
-  return `$${(numericPrice + extraTotal).toFixed(2)}`;
+  return numericPrice + extraTotal;
+};
+
+export const computeTotalPrice = (
+  product: Product,
+  selections: Record<string, string>,
+  currencyLabel = 'ج.م'
+): string => {
+  return formatCurrencyPrice(computeNumericTotalPrice(product, selections), currencyLabel);
 };

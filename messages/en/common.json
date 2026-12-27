@@ -164,6 +164,8 @@
   "storeInfo": {
     "open": "Open",
     "closed": "Closed",
+    "temporarilyClosed": "Temporarily Closed",
+    "selectBranch": "Select Branch",
     "phone": "Phone",
     "address": "Address",
     "email": "Email",

@@ -30,8 +30,8 @@ export function ViewMoreButton({
         hover:scale-[1.01] active:scale-[0.98]
         ${
           isProduct
-            ? 'py-3.5 px-6 text-[var(--color-text-on-primary)] animate-gradient-shift'
-            : 'py-2.5 px-4 text-[var(--color-primary)] bg-[var(--color-primary-50)] border border-[var(--color-primary-100)] hover:bg-[var(--color-primary-100)]'
+            ? 'py-3.5 px-6 text-(--color-text-on-primary) animate-gradient-shift'
+            : 'py-2.5 px-4 text-(--color-primary) bg-(--color-primary-50) border border-(--color-primary-100) hover:bg-(--color-primary-100)'
         }
       `}
       style={isProduct ? { background: 'var(--gradient-primary)', backgroundSize: '200% 200%' } : undefined}
@@ -47,7 +47,7 @@ export function ThatsIt() {
   return (
     <div className="flex flex-col items-center justify-center gap-2 py-2">
       <div className="section-divider w-24" />
-      <p className="text-xs font-medium text-[var(--color-text-secondary)]">
+      <p className="text-xs font-medium text-(--color-text-secondary)">
         {t('productList.thatsIt')}
       </p>
     </div>

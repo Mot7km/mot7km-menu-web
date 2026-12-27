@@ -55,7 +55,7 @@ function ProductSection({
       <section className="w-full max-w-7xl mx-auto px-4 sm:px-6">
         <div className="flex flex-col gap-6">
           <h2
-            className="accent-line font-bold text-xl sm:text-3xl leading-8 text-[var(--color-text-primary)]"
+            className="accent-line font-bold text-xl sm:text-3xl leading-8 text-(--color-text-primary)"
             style={{ fontFamily: 'var(--font-display)' }}
           >
             {sectionTitle}
@@ -64,27 +64,27 @@ function ProductSection({
           <div
             role="status"
             aria-live="polite"
-            className="relative overflow-hidden rounded-3xl border border-dashed border-[var(--color-border)] bg-[var(--color-surface)] px-6 py-14 text-center shadow-sm"
+            className="relative overflow-hidden rounded-3xl border border-dashed border-(--color-border) bg-(--color-surface) px-6 py-14 text-center shadow-sm"
           >
             {/* Soft decorative gradient */}
-            <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[var(--color-primary)]/5 via-transparent to-transparent" />
+            <div className="pointer-events-none absolute inset-0 bg-linear-to-b from-(--color-primary)/5 via-transparent to-transparent" />
 
             <div className="relative">
-              <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-[var(--color-primary)]/10 text-[var(--color-primary)] ring-1 ring-[var(--color-primary)]/20">
+              <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-(--color-primary)/10 text-(--color-primary) ring-1 ring-(--color-primary)/20">
                 <PackageOpen className="h-8 w-8" aria-hidden="true" />
               </div>
 
-              <h3 className="text-lg font-semibold text-[var(--color-text-primary)]">
+              <h3 className="text-lg font-semibold text-(--color-text-primary)">
                 {t('productList.empty') || 'No products available'}
               </h3>
 
-              <p className="mx-auto mt-2 max-w-md text-sm text-[var(--color-text-muted)]">
+              <p className="mx-auto mt-2 max-w-md text-sm text-(--color-text-muted)">
                 {t('productList.emptyDescription') ||
                   'Try adjusting your filters or check back later.'}
               </p>
 
-              <div className="mt-6 inline-flex items-center gap-2 rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-1.5 text-xs font-medium text-[var(--color-text-muted)]">
-                <span className="h-1.5 w-1.5 rounded-full bg-[var(--color-primary)]" />
+              <div className="mt-6 inline-flex items-center gap-2 rounded-full border border-(--color-border) bg-(--color-surface) px-3 py-1.5 text-xs font-medium text-(--color-text-muted)">
+                <span className="h-1.5 w-1.5 rounded-full bg-(--color-primary)" />
                 {t('productList.emptyHint') || 'New items are added regularly'}
               </div>
             </div>
@@ -99,7 +99,7 @@ function ProductSection({
       {/* Header – title + controls on same row on large screens */}
       <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2">
         <h2
-          className="accent-line font-bold text-2xl leading-8 text-[var(--color-text-primary)]"
+          className="accent-line font-bold text-2xl leading-8 text-(--color-text-primary)"
           style={{ fontFamily: 'var(--font-display)' }}
         >
           {sectionTitle}
@@ -114,12 +114,12 @@ function ProductSection({
           )}
 
           {/* Layout Toggle */}
-          <div className="flex items-center rounded-full p-0.5 border border-[var(--color-border)] bg-[var(--color-surface)] shadow-sm">
+          <div className="flex items-center rounded-full p-0.5 border border-(--color-border) bg-(--color-surface) shadow-sm">
             <button
               onClick={() => setLayout('grid')}
               className={`p-1.5 rounded-full transition-transform duration-200 cursor-pointer ${layout === 'grid'
-                  ? 'bg-[var(--color-primary)] text-[var(--color-text-on-primary)] shadow-[var(--shadow-glow)]'
-                  : 'text-[var(--color-text-muted)] hover:text-[var(--color-primary)] hover:bg-[var(--color-primary)]/10'
+                  ? 'bg-(--color-primary) text-(--color-text-on-primary) shadow-(--shadow-glow)'
+                  : 'text-(--color-text-muted) hover:text-(--color-primary) hover:bg-(--color-primary)/10'
                 }`}
               aria-label="Grid view"
               title="Grid view"
@@ -129,8 +129,8 @@ function ProductSection({
             <button
               onClick={() => setLayout('horizontal')}
               className={`p-1.5 rounded-full transition-transform duration-200 cursor-pointer ${layout === 'horizontal'
-                  ? 'bg-[var(--color-primary)] text-[var(--color-text-on-primary)] shadow-[var(--shadow-glow)]'
-                  : 'text-[var(--color-text-muted)] hover:text-[var(--color-primary)] hover:bg-[var(--color-primary)]/10'
+                  ? 'bg-(--color-primary) text-(--color-text-on-primary) shadow-(--shadow-glow)'
+                  : 'text-(--color-text-muted) hover:text-(--color-primary) hover:bg-(--color-primary)/10'
                 }`}
               aria-label="Horizontal list view"
               title="Horizontal list view"

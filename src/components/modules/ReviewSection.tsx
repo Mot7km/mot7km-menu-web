@@ -93,9 +93,9 @@ export default function ReviewSection({
   return (
     <section className="flex flex-col gap-5 w-full max-w-7xl mx-auto">
       {/* Header */}
-      <div className="flex flex-row items-center justify-between gap-2 sm:gap-4 border-b border-[var(--color-divider)] pb-3">
+      <div className="flex flex-row items-center justify-between gap-2 sm:gap-4 border-b border-(--color-divider) pb-3">
         <h2
-          className="accent-line font-bold text-base sm:text-xl md:text-2xl leading-6 sm:leading-8 text-[var(--color-text-primary)] truncate min-w-0 flex-1"
+          className="accent-line font-bold text-base sm:text-xl md:text-2xl leading-6 sm:leading-8 text-(--color-text-primary) truncate min-w-0 flex-1"
           style={{ fontFamily: 'var(--font-display)' }}
         >
           {sectionTitle}
@@ -103,9 +103,9 @@ export default function ReviewSection({
 
         {/* Rating summary – only show if there are reviews */}
         {!showEmptyState && (
-          <div className="flex items-center gap-2 sm:gap-3 flex-shrink-0 px-3 py-1.5 rounded-full bg-[var(--color-warning)]/8 border border-[var(--color-warning)]/15">
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0 px-3 py-1.5 rounded-full bg-(--color-warning)/8 border border-(--color-warning)/15">
             <span
-              className="font-extrabold text-lg sm:text-xl md:text-2xl text-[var(--color-warning-dark)]"
+              className="font-extrabold text-lg sm:text-xl md:text-2xl text-(--color-warning-dark)"
               style={{ fontFamily: 'var(--font-display)' }}
             >
               {avgRating}
@@ -117,7 +117,7 @@ export default function ReviewSection({
                 width={14}
                 height={13}
                 viewBox="0 0 20 20"
-                className="text-[var(--color-warning)] min-w-[12px] min-h-[12px]"
+                className="text-(--color-warning) min-w-3 min-h-3"
                 fill="var(--color-warning)"
               >
                 <path
@@ -135,7 +135,7 @@ export default function ReviewSection({
                   width={14}
                   height={13}
                   viewBox="0 0 20 20"
-                  className="sm:w-4 sm:h-4 text-[var(--color-warning)] min-w-[12px] min-h-[12px]"
+                  className="sm:w-4 sm:h-4 text-(--color-warning) min-w-3 min-h-3"
                   fill={i < filledStars ? 'var(--color-warning)' : 'var(--color-border)'}
                 >
                   <path
@@ -160,7 +160,7 @@ export default function ReviewSection({
 
       {/* Empty state or list */}
       {showEmptyState ? (
-        <div className="flex flex-col items-center justify-center py-8 text-[var(--color-text-muted)]">
+        <div className="flex flex-col items-center justify-center py-8 text-(--color-text-muted)">
           <p className="text-sm">{t('reviews.empty') || 'No reviews yet – be the first!'}</p>
         </div>
       ) : (

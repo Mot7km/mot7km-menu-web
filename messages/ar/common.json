@@ -164,6 +164,8 @@
   "storeInfo": {
     "open": "مفتوح",
     "closed": "مغلق",
+    "temporarilyClosed": "مغلق مؤقتاً",
+    "selectBranch": "اختر الفرع",
     "phone": "الهاتف",
     "address": "العنوان",
     "email": "البريد الإلكتروني",
@@ -323,7 +325,12 @@
       "menuHandle": "معرف المنيو",
       "viewMenu": "تصفح المنيو",
       "browseAll": "عرض جميع القوائم المتاحة في النظام",
-      "featuredBadge": "قائمة معتمدة"
+      "featuredBadge": "قائمة معتمدة",
+      "previousPage": "السابق",
+      "nextPage": "التالي",
+      "pageOf": "صفحة {current} من {total}",
+      "emptyTitle": "لا توجد قوائم متاحة",
+      "emptyDescription": "لا توجد قوائم شركاء متاحة حالياً."
     },
     "pricing": {
       "sectionTag": "الأسعار والاشتراكات",

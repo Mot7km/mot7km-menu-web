@@ -8,10 +8,19 @@ import type {
   ApiProductDetails,
   ApiReviewItem,
   ApiSlidersResponse,
+  ApiStoreHeader,
   CompleteStoreData,
 } from '@/lib/types/menuApi';
 
 export type { CompleteStoreData };
+
+export type SlidersQueryArg =
+  | string
+  | {
+      businessName: string;
+      tenantId?: string | null;
+      branchId?: string | number | null;
+    };
 
 function normalizeMenu(rawMenu: ApiBusinessMenu, requestedBusinessName: string): CompleteStoreData {
   const categories = rawMenu.categories?.map((category) => ({
@@ -30,13 +39,17 @@ function normalizeMenu(rawMenu: ApiBusinessMenu, requestedBusinessName: string):
   );
 
   const sliderItems = rawMenu.sliders?.sliderItems || [];
+  const tenantId =
+    rawMenu.tenantId ?? rawMenu.id ?? rawMenu.header?.tenantId ?? rawMenu.businessIdentity?.id ?? null;
 
   return {
+    tenantId: tenantId ? String(tenantId) : null,
     businessName: rawMenu.businessName || requestedBusinessName,
     displayBusinessName: rawMenu.displayBusinessName || rawMenu.businessName || requestedBusinessName,
     menuId: 0,
     identity: rawMenu.businessIdentity || null,
     header: rawMenu.header || null,
+    brandingFooter: rawMenu.brandingFooter ?? rawMenu.header?.brandingFooter ?? null,
     sliders: sliderItems,
     sliderHeader: rawMenu.sliders?.sliderHeader || null,
     categories,
@@ -48,7 +61,7 @@ export const menuApi = createApi({
   reducerPath: 'menuApi',
   baseQuery: fetchBaseQuery({ baseUrl: '/' }),
   keepUnusedDataFor: 300,
-  tagTypes: ['Menu', 'BusinessInfo', 'Sliders', 'Categories', 'Products', 'Reviews'],
+  tagTypes: ['Menu', 'BusinessInfo', 'MenuHeader', 'Sliders', 'Categories', 'Products', 'Reviews'],
   endpoints: (builder) => ({
     getMenu: builder.query<CompleteStoreData, string>({
       query: (businessName) => `/api/menu/${encodeURIComponent(businessName)}`,
@@ -62,10 +75,41 @@ export const menuApi = createApi({
       providesTags: (_result, _error, businessName) => [{ type: 'BusinessInfo', id: businessName }],
     }),
 
-    /** GET /api/menu/{businessName}/sliders — Promotional carousels and sliders */
-    getSliders: builder.query<ApiSlidersResponse, string>({
-      query: (businessName) => `/api/menu/${encodeURIComponent(businessName)}/sliders`,
-      providesTags: (_result, _error, businessName) => [{ type: 'Sliders', id: businessName }],
+    /** GET /api/menu/header/{tenantId} — Extended header flags (brandingFooter, whatsapp, reviewBoost) */
+    getMenuHeader: builder.query<ApiStoreHeader, string>({
+      query: (tenantId) => `/api/menu/header/${encodeURIComponent(tenantId)}`,
+      providesTags: (_result, _error, tenantId) => [{ type: 'MenuHeader', id: tenantId }],
+      keepUnusedDataFor: 60,
+    }),
+
+    /**
+     * GET /api/menu/sliders?tenantId=...&branchId=... or /api/menu/{businessName}/sliders
+     * Short TTL (60s) so Happy Hour / scheduled sliders stay accurate.
+     */
+    getSliders: builder.query<ApiSlidersResponse, SlidersQueryArg>({
+      query: (arg) => {
+        if (typeof arg === 'string') {
+          return `/api/menu/${encodeURIComponent(arg)}/sliders`;
+        }
+        const { businessName, tenantId, branchId } = arg;
+        if (tenantId) {
+          const qs = new URLSearchParams({ tenantId: String(tenantId) });
+          if (branchId !== undefined && branchId !== null && String(branchId) !== '') {
+            qs.set('branchId', String(branchId));
+          }
+          return `/api/menu/sliders?${qs.toString()}`;
+        }
+        const branchQuery =
+          branchId !== undefined && branchId !== null && String(branchId) !== ''
+            ? `?branchId=${encodeURIComponent(String(branchId))}`
+            : '';
+        return `/api/menu/${encodeURIComponent(businessName)}/sliders${branchQuery}`;
+      },
+      providesTags: (_result, _error, arg) => {
+        const id = typeof arg === 'string' ? arg : `${arg.businessName}:${arg.branchId ?? 'all'}`;
+        return [{ type: 'Sliders', id }];
+      },
+      keepUnusedDataFor: 60,
     }),
 
     /** GET /api/menu/{businessName}/categories — Categories list */
@@ -121,6 +165,7 @@ export const menuApi = createApi({
 export const {
   useGetMenuQuery,
   useGetBusinessInfoQuery,
+  useGetMenuHeaderQuery,
   useGetBusinessInfosQuery,
   useGetSlidersQuery,
   useGetCategoriesQuery,
@@ -128,4 +173,3 @@ export const {
   useGetProductDetailsQuery,
   useGetProductReviewsQuery,
 } = menuApi;
-

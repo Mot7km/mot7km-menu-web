@@ -2,7 +2,7 @@
 
 import Image from 'next/image';
 import { useLocale } from 'next-intl';
-import { Sparkles, Check, ShieldCheck, Clock, Smartphone } from 'lucide-react';
+import { Sparkles, Check } from 'lucide-react';
 import { motion } from 'framer-motion';
 
 const COPY: Record<string, { ar: string; en: string }> = {
@@ -60,23 +60,23 @@ export function LandingSummary() {
   return (
     <section
       id="summary"
-      className="relative py-16 sm:py-24 md:py-32 bg-[var(--color-background)] overflow-hidden border-t border-[var(--color-border)]"
+      className="relative py-16 sm:py-24 md:py-32 bg-(--color-background) overflow-hidden border-t border-(--color-border)"
     >
       {/* Ambient background glows */}
-      <div className="absolute top-1/4 start-0 w-[500px] h-[500px] bg-[#2B9FD9]/10 dark:bg-[#2B9FD9]/15 blur-[150px] rounded-full pointer-events-none -z-10" />
-      <div className="absolute bottom-0 end-0 w-[500px] h-[500px] bg-emerald-500/10 dark:bg-indigo-600/15 blur-[150px] rounded-full pointer-events-none -z-10" />
+      <div className="absolute top-1/4 inset-s-0 w-125 h-125 bg-[#2B9FD9]/10 dark:bg-[#2B9FD9]/15 blur-[150px] rounded-full pointer-events-none -z-10" />
+      <div className="absolute bottom-0 inset-e-0 w-125 h-125 bg-emerald-500/10 dark:bg-indigo-600/15 blur-[150px] rounded-full pointer-events-none -z-10" />
 
       <div className="container mx-auto px-4 md:px-8 relative z-10">
         {/* Header */}
         <div className="text-center max-w-3xl mx-auto mb-14 sm:mb-20">
-          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-slate-100/90 dark:bg-white/[0.06] border border-slate-200/90 dark:border-white/15 text-slate-800 dark:text-white text-xs font-extrabold mb-6 backdrop-blur-md shadow-sm uppercase tracking-widest">
+          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-slate-100/90 dark:bg-white/6 border border-slate-200/90 dark:border-white/15 text-slate-800 dark:text-white text-xs font-extrabold mb-6 backdrop-blur-md shadow-sm uppercase tracking-widest">
             <Sparkles size={14} className="text-[#2B9FD9]" />
             <span>{t('badge')}</span>
           </div>
 
           <h2 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-black text-slate-900 dark:text-white mb-6 tracking-tight">
             {t('titleLead')}{' '}
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#2B9FD9] via-[#38BDF8] to-emerald-400">
+            <span className="text-transparent bg-clip-text bg-linear-to-r from-[#2B9FD9] via-[#38BDF8] to-emerald-400">
               {t('titleTail')}
             </span>
           </h2>
@@ -93,7 +93,7 @@ export function LandingSummary() {
             <div className="bg-white/90 dark:bg-[#0c1626]/90 backdrop-blur-2xl border border-slate-200/90 dark:border-white/15 rounded-3xl p-6 sm:p-8 shadow-xl dark:shadow-2xl space-y-6">
               {bullets.map((b, i) => (
                 <div key={i} className="flex items-start gap-4">
-                  <div className="flex-shrink-0 w-9 h-9 rounded-xl bg-gradient-to-br from-[#2B9FD9] to-emerald-500 flex items-center justify-center shadow-md shadow-[#2B9FD9]/20">
+                  <div className="shrink-0 w-9 h-9 rounded-xl bg-linear-to-br from-[#2B9FD9] to-emerald-500 flex items-center justify-center shadow-md shadow-[#2B9FD9]/20">
                     <Check size={18} strokeWidth={3} className="text-white" />
                   </div>
                   <div>
@@ -111,7 +111,7 @@ export function LandingSummary() {
 
           {/* Right: image inside a glass frame with floating chip */}
           <div className="lg:col-span-6">
-            <div className="relative mx-auto flex max-w-[520px] justify-center">
+            <div className="relative mx-auto flex max-w-130 justify-center">
               {/* Ambient glow behind image */}
               <div
                 aria-hidden
@@ -119,8 +119,8 @@ export function LandingSummary() {
               />
 
               {/* Gradient frame */}
-              <div className="relative w-full rounded-[2.25rem] p-1.5 bg-gradient-to-br from-[#2B9FD9]/40 via-slate-200/50 to-emerald-400/40 dark:from-[#2B9FD9]/50 dark:via-white/10 dark:to-emerald-500/40 shadow-2xl">
-                <div className="relative aspect-[4/3] w-full overflow-hidden rounded-[1.75rem] bg-white dark:bg-[#0c1626]">
+              <div className="relative w-full rounded-[2.25rem] p-1.5 bg-linear-to-br from-[#2B9FD9]/40 via-slate-200/50 to-emerald-400/40 dark:from-[#2B9FD9]/50 dark:via-white/10 dark:to-emerald-500/40 shadow-2xl">
+                <div className="relative aspect-4/3 w-full overflow-hidden rounded-[1.75rem] bg-white dark:bg-[#0c1626]">
                   <Image
                     src="/images/summary-preview.jpg"
                     alt={t('imageAlt')}
@@ -137,7 +137,7 @@ export function LandingSummary() {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
                 transition={{ duration: 0.5, delay: 0.3 }}
-                className="absolute -bottom-4 end-0 hidden sm:flex items-center gap-3 rounded-2xl border border-slate-200/90 dark:border-white/15 bg-white/95 dark:bg-[#0c1626]/95 backdrop-blur-2xl px-4 py-3 shadow-xl dark:shadow-2xl"
+                className="absolute -bottom-4 inset-e-0 hidden sm:flex items-center gap-3 rounded-2xl border border-slate-200/90 dark:border-white/15 bg-white/95 dark:bg-[#0c1626]/95 backdrop-blur-2xl px-4 py-3 shadow-xl dark:shadow-2xl"
               >
                 <span className="relative flex h-2.5 w-2.5 shrink-0">
                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />

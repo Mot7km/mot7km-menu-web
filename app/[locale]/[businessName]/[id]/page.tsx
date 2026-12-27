@@ -19,17 +19,25 @@ export async function generateMetadata({ params }: BusinessProductPageProps): Pr
   try {
     const store = await webMenuApi.getCompleteStoreData(decodedBusinessName);
     const brandName = store.displayBusinessName || store.businessName || decodedBusinessName;
+    const isWhiteLabel = store.brandingFooter?.mode === 'none';
     const product = store.products?.find((p) => String(p.id) === String(id));
     const title = product ? `${product.productName || product.name} | ${brandName}` : brandName;
     const description = product?.description || `${brandName} menu item`;
-    const image = product?.productImageUrl || product?.image || store.header?.coverUrl || store.header?.backGroundImage;
     const logoUrl = store.header?.logo || store.header?.logoUrl || store.identity?.logo;
+    const image =
+      product?.productImageUrl ||
+      product?.image ||
+      store.header?.coverUrl ||
+      store.header?.backGroundImage ||
+      logoUrl ||
+      '/assets/logo/mot7km_logo%20(2).png';
     const iconUrl = logoUrl
       ? `/api/tenant-icon?businessName=${encodeURIComponent(decodedBusinessName)}`
       : '/default-icon.png';
+    const canonicalUrl = `${siteUrl}/${locale}/${encodeURIComponent(decodedBusinessName)}/${encodeURIComponent(id)}`;
 
     return {
-      title,
+      title: isWhiteLabel ? { absolute: title } : title,
       description,
       applicationName: brandName,
       icons: [
@@ -37,7 +45,7 @@ export async function generateMetadata({ params }: BusinessProductPageProps): Pr
         { url: iconUrl, rel: 'apple-touch-icon' },
       ],
       alternates: {
-        canonical: `${siteUrl}/${locale}/${encodeURIComponent(decodedBusinessName)}/${encodeURIComponent(id)}`,
+        canonical: canonicalUrl,
         languages: {
           en: `${siteUrl}/en/${encodeURIComponent(decodedBusinessName)}/${encodeURIComponent(id)}`,
           ar: `${siteUrl}/ar/${encodeURIComponent(decodedBusinessName)}/${encodeURIComponent(id)}`,
@@ -47,9 +55,11 @@ export async function generateMetadata({ params }: BusinessProductPageProps): Pr
       openGraph: {
         title,
         description,
+        url: canonicalUrl,
         siteName: brandName,
+        locale: locale === 'ar' ? 'ar_EG' : 'en_US',
         type: 'website',
-        images: image ? [{ url: image }] : undefined,
+        images: image ? [{ url: image, alt: title }] : undefined,
       },
       twitter: {
         card: image ? 'summary_large_image' : 'summary',

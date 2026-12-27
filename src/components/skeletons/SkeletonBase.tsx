@@ -9,7 +9,7 @@ export function Skeleton({ className = '', shimmer = true, style, ...props }: Sk
   return (
     <div
       aria-hidden="true"
-      className={`bg-[var(--color-surface-subtle)] rounded-md ${
+      className={`bg-(--color-surface-subtle) rounded-md ${
         shimmer ? 'skeleton-shimmer' : 'animate-pulse'
       } ${className}`}
       style={style}

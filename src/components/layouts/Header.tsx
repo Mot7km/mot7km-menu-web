@@ -11,7 +11,6 @@ import {
   ChevronDown,
   Store,
   Check,
-  Calendar,
   AlertCircle,
   MapPin,
   X,
@@ -19,10 +18,10 @@ import {
   Copy,
   ExternalLink,
   Navigation,
+  Star,
 } from 'lucide-react';
 import { useStore, parseWorkingHours } from '@/store/storeHooks';
 import { isStoreOpen, type WorkingHours } from '@/data/storeInfo';
-import type { ApiBranch } from '@/lib/types/menuApi';
 import { SettingsMenu } from '@/components/common/SettingsMenu';
 import {
   InstagramIcon,
@@ -47,7 +46,7 @@ const getSocialBrandStyle = (id: string) => {
   return {
     iconColor: isDarkMonochrome ? 'currentColor' : brandColor,
     iconBg: isDarkMonochrome
-      ? 'bg-[var(--color-surface)] border-[var(--color-border)] text-[var(--color-text-primary)]'
+      ? 'bg-(--color-surface) border-(--color-border) text-(--color-text-primary)'
       : undefined,
     style: !isDarkMonochrome
       ? {
@@ -94,7 +93,16 @@ export const Header = memo(function Header() {
   const t = useTranslations();
   const locale = useLocale();
   const isRTL = locale === 'ar';
-  const { storeInfo, header, identity, displayBusinessName } = useStore();
+  const {
+    storeInfo,
+    header,
+    identity,
+    displayBusinessName,
+    branches,
+    activeBranchId,
+    setActiveBranchId,
+    currentBranch,
+  } = useStore();
 
   // --- Modals / Popups States ---
   const [showHoursPopup, setShowHoursPopup] = useState(false);
@@ -164,37 +172,7 @@ export const Header = memo(function Header() {
     };
   }, [isAnyPopupOpen]);
 
-  // --- Branches Resolution from API ---
-  const branches = useMemo<ApiBranch[]>(() => {
-    const rawBranches = header?.branches || (storeInfo as unknown as { branches?: ApiBranch[] })?.branches || [];
-    return Array.isArray(rawBranches) ? rawBranches : [];
-  }, [header, storeInfo]);
-
-  const [activeBranchId, setActiveBranchId] = useState<number | string | null>(() => {
-    const rawBranches = header?.branches || (storeInfo as unknown as { branches?: ApiBranch[] })?.branches || [];
-    if (!Array.isArray(rawBranches) || rawBranches.length === 0) return null;
-    const main = rawBranches.find((b) => b.isMainBranch) || rawBranches[0];
-    return main?.id ?? null;
-  });
-
-  useEffect(() => {
-    if (activeBranchId === null && branches.length > 0) {
-      const main = branches.find((b) => b.isMainBranch) || branches[0];
-      if (main?.id !== undefined) {
-        setActiveBranchId(main.id);
-      }
-    }
-  }, [branches, activeBranchId]);
-
-  const currentBranch = useMemo<ApiBranch | null>(() => {
-    if (branches.length === 0) return null;
-    return (
-      branches.find((b) => String(b.id) === String(activeBranchId)) ||
-      branches.find((b) => b.isMainBranch) ||
-      branches[0] ||
-      null
-    );
-  }, [branches, activeBranchId]);
+  // Branch state is managed centrally in StoreContext so sliders and cart stay in sync.
 
   // --- Working Hours Resolution ---
   const activeSchedule: WorkingHours[] = useMemo(() => {
@@ -270,9 +248,9 @@ export const Header = memo(function Header() {
       return isOpenNow
         ? {
           label: t('storeInfo.open'),
-          dotColor: 'bg-[var(--color-primary)] shadow-[0_0_8px_var(--color-primary)] animate-pulse',
-          headerTriggerClass: 'bg-[var(--color-primary)]/25 hover:bg-[var(--color-primary)]/35 text-white border-[var(--color-primary)]/50 shadow-sm',
-          popupBadgeClass: 'bg-[var(--color-primary)]/15 text-[var(--color-primary)] border-[var(--color-primary)]/30',
+          dotColor: 'bg-(--color-primary) shadow-[0_0_8px_var(--color-primary)] animate-pulse',
+          headerTriggerClass: 'bg-(--color-primary)/25 hover:bg-(--color-primary)/35 text-white border-(--color-primary)/50 shadow-sm',
+          popupBadgeClass: 'bg-(--color-primary)/15 text-(--color-primary) border-(--color-primary)/30',
         }
         : {
           label: t('storeInfo.closed'),
@@ -305,9 +283,9 @@ export const Header = memo(function Header() {
       }
       return {
         label: t('storeInfo.open'),
-        dotColor: 'bg-[var(--color-primary)] shadow-[0_0_8px_var(--color-primary)] animate-pulse',
-        headerTriggerClass: 'bg-[var(--color-primary)]/25 hover:bg-[var(--color-primary)]/35 text-white border-[var(--color-primary)]/50 shadow-sm',
-        popupBadgeClass: 'bg-[var(--color-primary)]/15 text-[var(--color-primary)] border-[var(--color-primary)]/30',
+        dotColor: 'bg-(--color-primary) shadow-[0_0_8px_var(--color-primary)] animate-pulse',
+        headerTriggerClass: 'bg-(--color-primary)/25 hover:bg-(--color-primary)/35 text-white border-(--color-primary)/50 shadow-sm',
+        popupBadgeClass: 'bg-(--color-primary)/15 text-(--color-primary) border-(--color-primary)/30',
       };
     } else {
       const diffToOpen = openMinutes - currentMinutes;
@@ -458,7 +436,7 @@ export const Header = memo(function Header() {
       className="
         relative isolate z-30 w-full
         flex items-center justify-center
-        rounded-b-[2rem] sm:rounded-b-[2.5rem]
+        rounded-b-4xl sm:rounded-b-[2.5rem]
         px-4 sm:px-8 lg:px-10
         pt-5 pb-4 sm:pt-7 sm:pb-6
         shadow-[0_16px_40px_-12px_rgba(0,0,0,0.35)]
@@ -470,7 +448,7 @@ export const Header = memo(function Header() {
     >
       {/* ─── Background Layer with Rich Multi-Tone Depth ─────────────────────── */}
       {backgroundImage ? (
-        <div className="absolute inset-0 z-0 pointer-events-none overflow-hidden rounded-b-[2rem] sm:rounded-b-[2.5rem]">
+        <div className="absolute inset-0 z-0 pointer-events-none overflow-hidden rounded-b-4xl sm:rounded-b-[2.5rem]">
           <Image
             src={backgroundImage}
             alt=""
@@ -481,27 +459,27 @@ export const Header = memo(function Header() {
             className="object-cover object-center"
           />
           {/* Neutral photographic scrim - avoids color distortion on food photography */}
-          <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/45 to-black/30" />
-          <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/40 to-transparent rtl:from-black/80 rtl:via-black/40 rtl:to-transparent" />
-          <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[var(--color-secondary)]/80 to-transparent" />
+          <div className="absolute inset-0 bg-linear-to-t from-black/85 via-black/45 to-black/30" />
+          <div className="absolute inset-0 bg-linear-to-r from-black/80 via-black/40 to-transparent rtl:from-black/80 rtl:via-black/40 rtl:to-transparent" />
+          <div className="absolute inset-x-0 bottom-0 h-28 bg-linear-to-t from-(--color-secondary)/80 to-transparent" />
         </div>
       ) : (
         <div
-          className="absolute inset-0 z-0 pointer-events-none overflow-hidden rounded-b-[2rem] sm:rounded-b-[2.5rem]"
+          className="absolute inset-0 z-0 pointer-events-none overflow-hidden rounded-b-4xl sm:rounded-b-[2.5rem]"
           style={{
             background:
               'linear-gradient(135deg, var(--color-secondary) 0%, #151b26 55%, var(--color-secondary) 100%)',
           }}
         >
           {/* Luminous brand aura glows (Primary emerald green & Accent cyan) */}
-          <div className="absolute -top-20 -end-20 w-80 h-80 rounded-full bg-[var(--color-accent)]/20 blur-3xl pointer-events-none" />
-          <div className="absolute -bottom-16 -start-16 w-80 h-80 rounded-full bg-[var(--color-primary)]/25 blur-3xl pointer-events-none" />
-          <div className="absolute inset-0 bg-gradient-to-b from-black/15 via-transparent to-black/35 pointer-events-none" />
+          <div className="absolute -top-20 -inset-e-20 w-80 h-80 rounded-full bg-(--color-accent)/20 blur-3xl pointer-events-none" />
+          <div className="absolute -bottom-16 -inset-s-16 w-80 h-80 rounded-full bg-(--color-primary)/25 blur-3xl pointer-events-none" />
+          <div className="absolute inset-0 bg-linear-to-b from-black/15 via-transparent to-black/35 pointer-events-none" />
         </div>
       )}
 
       {/* ─── Settings Gear ──────────────────────────────── */}
-      <div className="absolute end-4 top-4 z-20 sm:end-6 sm:top-4">
+      <div className="absolute inset-e-4 top-4 z-20 sm:inset-e-6 sm:top-4">
         <SettingsMenu />
       </div>
 
@@ -510,7 +488,7 @@ export const Header = memo(function Header() {
         <div className="flex items-center gap-4 sm:gap-6 min-w-0 flex-1">
 
           {/* Logo & Interactive Operating Hours Trigger Column */}
-          <div className="flex flex-col items-center flex-shrink-0 gap-2">
+          <div className="flex flex-col items-center shrink-0 gap-2">
             <div
               className="
                 flex items-center justify-center
@@ -521,7 +499,7 @@ export const Header = memo(function Header() {
                 shadow-[0_10px_28px_rgba(0,0,0,0.3)]
                 ring-1 ring-white/15
                 transition-all duration-300
-                hover:scale-105 hover:border-[var(--color-primary)] hover:shadow-lg
+                hover:scale-105 hover:border-(--color-primary) hover:shadow-lg
                 overflow-hidden relative
               "
             >
@@ -556,7 +534,7 @@ export const Header = memo(function Header() {
                 aria-haspopup="dialog"
                 title={t('header.hoursTooltip')}
               >
-                <span className={`h-2 w-2 rounded-full shadow-sm flex-shrink-0 ${storeStatusInfo.dotColor}`} />
+                <span className={`h-2 w-2 rounded-full shadow-sm shrink-0 ${storeStatusInfo.dotColor}`} />
                 <span className="whitespace-nowrap">{storeStatusInfo.label}</span>
                 <Clock size={11} className="opacity-75 group-hover:rotate-12 transition-transform duration-300" />
               </button>
@@ -565,12 +543,12 @@ export const Header = memo(function Header() {
               {showHoursPopup && (
                 <div
                   className={`
-                    hidden sm:block absolute top-full mt-2.5 z-50 max-h-[580px] sm:w-[410px] md:w-[440px] overflow-y-auto overscroll-contain touch-pan-y custom-scrollbar
-                    rounded-3xl bg-[var(--color-surface)]/95 dark:bg-[var(--color-surface)]/95
-                    backdrop-blur-2xl border border-[var(--color-border)]/90 dark:border-white/[0.12]
+                    hidden sm:block absolute top-full mt-2.5 z-50 max-h-145 sm:w-102.5 md:w-110 overflow-y-auto overscroll-contain touch-pan-y custom-scrollbar
+                    rounded-3xl bg-(--color-surface)/95 dark:bg-(--color-surface)/95
+                    backdrop-blur-2xl border border-(--color-border)/90 dark:border-white/12
                     p-5 sm:p-6 shadow-[0_24px_60px_-12px_rgba(0,0,0,0.25),0_0_0_1px_rgba(0,0,0,0.05)]
                     dark:shadow-[0_25px_65px_-12px_rgba(0,0,0,0.7),0_0_0_1px_rgba(255,255,255,0.08)]
-                    text-[var(--color-text-primary)] animate-popup-dropdown
+                    text-(--color-text-primary) animate-popup-dropdown
                     ${isRTL ? 'right-0 left-auto' : 'left-0 right-auto'}
                   `}
                   role="dialog"
@@ -582,16 +560,16 @@ export const Header = memo(function Header() {
                   />
 
                   {/* Header with Integrated Live Status */}
-                  <div className="flex items-center justify-between pb-3.5 mb-3.5 border-b border-[var(--color-border)]/60">
+                  <div className="flex items-center justify-between pb-3.5 mb-3.5 border-b border-(--color-border)/60">
                     <div className="flex items-center gap-2.5">
-                      <div className="h-9 w-9 rounded-xl bg-[var(--color-primary)]/15 border border-[var(--color-primary)]/30 flex items-center justify-center text-[var(--color-primary)] shadow-sm">
+                      <div className="h-9 w-9 rounded-xl bg-(--color-primary)/15 border border-(--color-primary)/30 flex items-center justify-center text-(--color-primary) shadow-sm">
                         <Clock size={17} />
                       </div>
                       <div>
-                        <h3 className="text-sm font-bold tracking-tight text-[var(--color-text-primary)]">
+                        <h3 className="text-sm font-bold tracking-tight text-(--color-text-primary)">
                           {t('header.operatingHours')}
                         </h3>
-                        <p className="text-[11px] text-[var(--color-text-secondary)] font-medium">
+                        <p className="text-[11px] text-(--color-text-secondary) font-medium">
                           {currentBranch?.name || brandName}
                         </p>
                       </div>
@@ -604,7 +582,7 @@ export const Header = memo(function Header() {
                       <button
                         type="button"
                         onClick={() => setShowHoursPopup(false)}
-                        className="h-7 w-7 rounded-full bg-[var(--color-surface-subtle)] hover:bg-[var(--color-surface-elevated)] border border-[var(--color-border)]/60 active:scale-90 flex items-center justify-center text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] transition-all cursor-pointer"
+                        className="h-7 w-7 rounded-full bg-(--color-surface-subtle) hover:bg-(--color-surface-elevated) border border-(--color-border)/60 active:scale-90 flex items-center justify-center text-(--color-text-secondary) hover:text-(--color-text-primary) transition-all cursor-pointer"
                         aria-label={t('header.close')}
                       >
                         <X size={14} />
@@ -615,7 +593,7 @@ export const Header = memo(function Header() {
                   {/* Temporary Closure Warning */}
                   {isTemporarilyClosed && (
                     <div className="mb-3.5 p-3 rounded-2xl bg-amber-500/15 border border-amber-500/35 flex items-start gap-2.5 text-xs text-amber-800 dark:text-amber-200">
-                      <AlertCircle size={16} className="flex-shrink-0 mt-0.5 text-amber-500" />
+                      <AlertCircle size={16} className="shrink-0 mt-0.5 text-amber-500" />
                       <div>
                         <p className="font-bold text-xs">{t('storeInfo.temporarilyClosed')}</p>
                         {notes && <p className="text-[11px] text-amber-700 dark:text-amber-300 mt-0.5 leading-relaxed">{notes}</p>}
@@ -624,25 +602,25 @@ export const Header = memo(function Header() {
                   )}
 
                   {/* Today Highlight Card */}
-                  <div className="mb-3.5 p-3.5 rounded-2xl bg-[var(--color-surface-subtle)]/70 border border-[var(--color-border)]/80 flex items-center justify-between">
+                  <div className="mb-3.5 p-3.5 rounded-2xl bg-(--color-surface-subtle)/70 border border-(--color-border)/80 flex items-center justify-between">
                     <div>
-                      <span className="text-[11px] font-medium text-[var(--color-text-muted)] block">
+                      <span className="text-[11px] font-medium text-(--color-text-muted) block">
                         {t('header.todaySchedule')} • {getLocalizedDayName(todayIndex, locale)}
                       </span>
-                      <span className="font-mono text-sm sm:text-base font-bold text-[var(--color-text-primary)] tracking-tight block mt-0.5">
+                      <span className="font-mono text-sm sm:text-base font-bold text-(--color-text-primary) tracking-tight block mt-0.5">
                         {todaySchedule && !todaySchedule.isClosed && todaySchedule.open && todaySchedule.close
                           ? `${formatTimeLocalized(todaySchedule.open, locale)} – ${formatTimeLocalized(todaySchedule.close, locale)}`
                           : t('header.closedToday')}
                       </span>
                     </div>
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-[var(--color-primary)] text-[var(--color-on-primary)] shadow-sm">
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-(--color-primary) text-(--color-on-primary) shadow-sm">
                       {t('header.today')}
                     </span>
                   </div>
 
                   {/* ─── 7-Day Times Table ─── */}
                   <div>
-                    <div className="flex items-center justify-between pb-1.5 mb-2 border-b border-[var(--color-border)]/40 text-[11px] font-semibold text-[var(--color-text-muted)]">
+                    <div className="flex items-center justify-between pb-1.5 mb-2 border-b border-(--color-border)/40 text-[11px] font-semibold text-(--color-text-muted)">
                       <span>{t('header.weeklySchedule')}</span>
                       <span className="font-normal">{t('header.localTime')}</span>
                     </div>
@@ -658,11 +636,11 @@ export const Header = memo(function Header() {
                             <div
                               key={item.day}
                               className={`flex items-center justify-between py-2 px-3 rounded-xl transition-colors ${isToday
-                                  ? 'bg-[var(--color-primary)]/10 text-[var(--color-text-primary)] font-bold border-s-2 border-[var(--color-primary)]'
-                                  : 'text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] hover:bg-[var(--color-surface-subtle)]/60'
+                                  ? 'bg-(--color-primary)/10 text-(--color-text-primary) font-bold border-s-2 border-(--color-primary)'
+                                  : 'text-(--color-text-secondary) hover:text-(--color-text-primary) hover:bg-(--color-surface-subtle)/60'
                                 }`}
                             >
-                              <span className={`capitalize truncate text-xs ${isToday ? 'font-bold text-[var(--color-primary)]' : 'font-medium'}`}>
+                              <span className={`capitalize truncate text-xs ${isToday ? 'font-bold text-(--color-primary)' : 'font-medium'}`}>
                                 {dayLabel}
                               </span>
                               <div className="flex items-center gap-2">
@@ -672,7 +650,7 @@ export const Header = memo(function Header() {
                                     : `${formatTimeLocalized(item.open, locale)} – ${formatTimeLocalized(item.close, locale)}`}
                                 </span>
                                 <span
-                                  className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${isClosedDay ? 'bg-rose-500' : 'bg-emerald-400'
+                                  className={`w-1.5 h-1.5 rounded-full shrink-0 ${isClosedDay ? 'bg-rose-500' : 'bg-emerald-400'
                                     }`}
                                 />
                               </div>
@@ -681,7 +659,7 @@ export const Header = memo(function Header() {
                         })}
                       </div>
                     ) : (
-                      <p className="text-xs text-[var(--color-text-muted)] py-3 text-center">
+                      <p className="text-xs text-(--color-text-muted) py-3 text-center">
                         {todaySchedule && todaySchedule.open && todaySchedule.close
                           ? `${t('header.today')}: ${formatTimeLocalized(todaySchedule.open, locale)} – ${formatTimeLocalized(todaySchedule.close, locale)}`
                           : t('header.hoursNotAvailable')}
@@ -690,8 +668,8 @@ export const Header = memo(function Header() {
                   </div>
 
                   {notes && !isTemporarilyClosed && (
-                    <div className="mt-3 pt-2.5 border-t border-[var(--color-border)]/60 text-xs text-[var(--color-text-secondary)] leading-relaxed bg-[var(--color-surface-subtle)]/60 p-2.5 rounded-xl">
-                      <span className="font-bold text-[var(--color-text-primary)]">{t('header.importantNotes')}</span>
+                    <div className="mt-3 pt-2.5 border-t border-(--color-border)/60 text-xs text-(--color-text-secondary) leading-relaxed bg-(--color-surface-subtle)/60 p-2.5 rounded-xl">
+                      <span className="font-bold text-(--color-text-primary)">{t('header.importantNotes')}</span>
                       {notes}
                     </div>
                   )}
@@ -700,7 +678,7 @@ export const Header = memo(function Header() {
 
               {/* ─── MOBILE MODAL PORTAL: OPERATING HOURS ─── */}
               {mounted && showHoursPopup && createPortal(
-                <div className="fixed inset-0 z-[998] sm:hidden">
+                <div className="fixed inset-0 z-998 sm:hidden">
                   <button
                     type="button"
                     aria-label={t('header.close')}
@@ -710,22 +688,22 @@ export const Header = memo(function Header() {
                   />
 
                   <div
-                    className="fixed inset-x-0 bottom-0 z-[999] max-h-[85dvh] overflow-y-auto overscroll-contain touch-pan-y rounded-t-[2rem] bg-[var(--color-surface)] dark:bg-[var(--color-surface)] border-t border-[var(--color-border)] dark:border-white/[0.12] p-5 pb-9 shadow-2xl text-[var(--color-text-primary)] animate-popup-sheet custom-scrollbar"
+                    className="fixed inset-x-0 bottom-0 z-999 max-h-[85dvh] overflow-y-auto overscroll-contain touch-pan-y rounded-t-4xl bg-(--color-surface) dark:bg-(--color-surface) border-t border-(--color-border) dark:border-white/12 p-5 pb-9 shadow-2xl text-(--color-text-primary) animate-popup-sheet custom-scrollbar"
                     role="dialog"
                     aria-modal="true"
                   >
-                    <div className="w-12 h-1.5 bg-[var(--color-border-strong)] rounded-full mx-auto mb-4 opacity-50" />
+                    <div className="w-12 h-1.5 bg-(--color-border-strong) rounded-full mx-auto mb-4 opacity-50" />
 
-                    <div className="flex items-center justify-between pb-3.5 mb-3.5 border-b border-[var(--color-border)]/60">
+                    <div className="flex items-center justify-between pb-3.5 mb-3.5 border-b border-(--color-border)/60">
                       <div className="flex items-center gap-2.5">
-                        <div className="h-9 w-9 rounded-xl bg-[var(--color-primary)]/15 border border-[var(--color-primary)]/30 flex items-center justify-center text-[var(--color-primary)] shadow-sm">
+                        <div className="h-9 w-9 rounded-xl bg-(--color-primary)/15 border border-(--color-primary)/30 flex items-center justify-center text-(--color-primary) shadow-sm">
                           <Clock size={17} />
                         </div>
                         <div>
-                          <h3 className="text-sm font-bold tracking-tight text-[var(--color-text-primary)]">
+                          <h3 className="text-sm font-bold tracking-tight text-(--color-text-primary)">
                             {t('header.operatingHours')}
                           </h3>
-                          <p className="text-[11px] text-[var(--color-text-secondary)] font-medium">
+                          <p className="text-[11px] text-(--color-text-secondary) font-medium">
                             {currentBranch?.name || brandName}
                           </p>
                         </div>
@@ -738,7 +716,7 @@ export const Header = memo(function Header() {
                         <button
                           type="button"
                           onClick={() => setShowHoursPopup(false)}
-                          className="h-7 w-7 rounded-full bg-[var(--color-surface-subtle)] hover:bg-[var(--color-surface-elevated)] border border-[var(--color-border)]/60 active:scale-90 flex items-center justify-center text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] transition-all cursor-pointer"
+                          className="h-7 w-7 rounded-full bg-(--color-surface-subtle) hover:bg-(--color-surface-elevated) border border-(--color-border)/60 active:scale-90 flex items-center justify-center text-(--color-text-secondary) hover:text-(--color-text-primary) transition-all cursor-pointer"
                           aria-label={t('header.close')}
                         >
                           <X size={14} />
@@ -748,7 +726,7 @@ export const Header = memo(function Header() {
 
                     {isTemporarilyClosed && (
                       <div className="mb-3.5 p-3 rounded-2xl bg-amber-500/15 border border-amber-500/35 flex items-start gap-2.5 text-xs text-amber-800 dark:text-amber-200">
-                        <AlertCircle size={16} className="flex-shrink-0 mt-0.5 text-amber-500" />
+                        <AlertCircle size={16} className="shrink-0 mt-0.5 text-amber-500" />
                         <div>
                           <p className="font-bold text-xs">{t('storeInfo.temporarilyClosed')}</p>
                           {notes && <p className="text-[11px] text-amber-700 dark:text-amber-300 mt-0.5 leading-relaxed">{notes}</p>}
@@ -756,24 +734,24 @@ export const Header = memo(function Header() {
                       </div>
                     )}
 
-                    <div className="mb-3.5 p-3.5 rounded-2xl bg-[var(--color-surface-subtle)]/70 border border-[var(--color-border)]/80 flex items-center justify-between">
+                    <div className="mb-3.5 p-3.5 rounded-2xl bg-(--color-surface-subtle)/70 border border-(--color-border)/80 flex items-center justify-between">
                       <div>
-                        <span className="text-[11px] font-medium text-[var(--color-text-muted)] block">
+                        <span className="text-[11px] font-medium text-(--color-text-muted) block">
                           {t('header.todaySchedule')} • {getLocalizedDayName(todayIndex, locale)}
                         </span>
-                        <span className="font-mono text-sm sm:text-base font-bold text-[var(--color-text-primary)] tracking-tight block mt-0.5">
+                        <span className="font-mono text-sm sm:text-base font-bold text-(--color-text-primary) tracking-tight block mt-0.5">
                           {todaySchedule && !todaySchedule.isClosed && todaySchedule.open && todaySchedule.close
                             ? `${formatTimeLocalized(todaySchedule.open, locale)} – ${formatTimeLocalized(todaySchedule.close, locale)}`
                             : t('header.closedToday')}
                         </span>
                       </div>
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-[var(--color-primary)] text-[var(--color-on-primary)] shadow-sm">
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-(--color-primary) text-(--color-on-primary) shadow-sm">
                         {t('header.today')}
                       </span>
                     </div>
 
                     <div>
-                      <div className="flex items-center justify-between pb-1.5 mb-2 border-b border-[var(--color-border)]/40 text-[11px] font-semibold text-[var(--color-text-muted)]">
+                      <div className="flex items-center justify-between pb-1.5 mb-2 border-b border-(--color-border)/40 text-[11px] font-semibold text-(--color-text-muted)">
                         <span>{t('header.weeklySchedule')}</span>
                         <span className="font-normal">{t('header.localTime')}</span>
                       </div>
@@ -789,11 +767,11 @@ export const Header = memo(function Header() {
                               <div
                                 key={item.day}
                                 className={`flex items-center justify-between py-2 px-3 rounded-xl transition-colors ${isToday
-                                    ? 'bg-[var(--color-primary)]/10 text-[var(--color-text-primary)] font-bold border-s-2 border-[var(--color-primary)]'
-                                    : 'text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] hover:bg-[var(--color-surface-subtle)]/60'
+                                    ? 'bg-(--color-primary)/10 text-(--color-text-primary) font-bold border-s-2 border-(--color-primary)'
+                                    : 'text-(--color-text-secondary) hover:text-(--color-text-primary) hover:bg-(--color-surface-subtle)/60'
                                   }`}
                               >
-                                <span className={`capitalize truncate text-xs ${isToday ? 'font-bold text-[var(--color-primary)]' : 'font-medium'}`}>
+                                <span className={`capitalize truncate text-xs ${isToday ? 'font-bold text-(--color-primary)' : 'font-medium'}`}>
                                   {dayLabel}
                                 </span>
                                 <div className="flex items-center gap-2">
@@ -803,7 +781,7 @@ export const Header = memo(function Header() {
                                       : `${formatTimeLocalized(item.open, locale)} – ${formatTimeLocalized(item.close, locale)}`}
                                   </span>
                                   <span
-                                    className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${isClosedDay ? 'bg-rose-500' : 'bg-[var(--color-primary)]'
+                                    className={`w-1.5 h-1.5 rounded-full shrink-0 ${isClosedDay ? 'bg-rose-500' : 'bg-(--color-primary)'
                                       }`}
                                   />
                                 </div>
@@ -812,7 +790,7 @@ export const Header = memo(function Header() {
                           })}
                         </div>
                       ) : (
-                        <p className="text-xs text-[var(--color-text-muted)] py-3 text-center">
+                        <p className="text-xs text-(--color-text-muted) py-3 text-center">
                           {todaySchedule && todaySchedule.open && todaySchedule.close
                             ? `${t('header.today')}: ${formatTimeLocalized(todaySchedule.open, locale)} – ${formatTimeLocalized(todaySchedule.close, locale)}`
                             : t('header.hoursNotAvailable')}
@@ -821,8 +799,8 @@ export const Header = memo(function Header() {
                     </div>
 
                     {notes && !isTemporarilyClosed && (
-                      <div className="mt-3 pt-2.5 border-t border-[var(--color-border)]/60 text-xs text-[var(--color-text-secondary)] leading-relaxed bg-[var(--color-surface-subtle)]/60 p-2.5 rounded-xl">
-                        <span className="font-bold text-[var(--color-text-primary)]">{t('header.importantNotes')}</span>
+                      <div className="mt-3 pt-2.5 border-t border-(--color-border)/60 text-xs text-(--color-text-secondary) leading-relaxed bg-(--color-surface-subtle)/60 p-2.5 rounded-xl">
+                        <span className="font-bold text-(--color-text-primary)">{t('header.importantNotes')}</span>
                         {notes}
                       </div>
                     )}
@@ -842,7 +820,7 @@ export const Header = memo(function Header() {
                 text-2xl xs:text-3xl sm:text-4xl lg:text-5xl
                 font-black tracking-tight leading-tight
                 text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.6)]
-                truncate max-w-[220px] xs:max-w-xs sm:max-w-md lg:max-w-xl
+                truncate max-w-55 xs:max-w-xs sm:max-w-md lg:max-w-xl
               "
                 style={{ fontFamily: 'var(--font-display)' }}
               >
@@ -858,14 +836,14 @@ export const Header = memo(function Header() {
             </div>
 
             {/* Separator Beneath Slogan with Dynamic Glowing Ambient Aura */}
-            <div className="my-2 h-[2px] max-w-xs sm:max-w-xs rounded-full bg-gradient-to-r rtl:bg-gradient-to-l from-[var(--color-primary)] via-[var(--color-primary)]/40 to-transparent shadow-sm opacity-90" />
+            <div className="my-2 h-0.5 max-w-xs sm:max-w-xs rounded-full bg-linear-to-r rtl:bg-linear-to-l from-(--color-primary) via-(--color-primary)/40 to-transparent shadow-sm opacity-90" />
 
             {/* ─── ONE-ROW MODERN TOOLBAR ─── */}
             <div className="flex flex-wrap items-center gap-2 text-xs">
 
               {/* 1. Master Branches Hub Button */}
               {branches.length > 0 && (
-                <div className="relative flex-shrink-0" ref={branchesRef}>
+                <div className="relative shrink-0" ref={branchesRef}>
                   <button
                     onClick={() => {
                       setShowBranchesPopup((prev) => !prev);
@@ -873,25 +851,25 @@ export const Header = memo(function Header() {
                       setShowSocialPopup(false);
                     }}
                     className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl backdrop-blur-xl border font-bold transition-all duration-200 cursor-pointer shadow-sm active:scale-95 group ${showBranchesPopup
-                      ? 'bg-white/20 text-white border-[var(--color-primary)] ring-2 ring-[var(--color-primary)]/40 shadow-md'
+                      ? 'bg-white/20 text-white border-(--color-primary) ring-2 ring-(--color-primary)/40 shadow-md'
                       : 'bg-white/10 hover:bg-white/15 text-white/95 border-white/20 hover:border-white/35'
                       }`}
                     aria-expanded={showBranchesPopup}
                     aria-haspopup="dialog"
                     aria-label={t('storeInfo.selectBranch')}
                   >
-                    <Store size={14} className="text-[var(--color-primary)] group-hover:scale-110 transition-transform flex-shrink-0" />
-                    <span className="truncate max-w-[130px] xs:max-w-[180px] sm:max-w-[260px] md:max-w-[320px]">
+                    <Store size={14} className="text-(--color-primary) group-hover:scale-110 transition-transform shrink-0" />
+                    <span className="truncate max-w-32.5 xs:max-w-[180px] sm:max-w-65 md:max-w-[320px]">
                       {currentBranch?.name || t('header.branches')}
                     </span>
                     {branches.length > 1 && (
-                      <span className="ms-1 px-1.5 py-0.5 rounded-md text-[10px] font-black bg-[var(--color-primary)] text-[var(--color-on-primary)] flex-shrink-0 shadow-sm">
+                      <span className="ms-1 px-1.5 py-0.5 rounded-md text-[10px] font-black bg-(--color-primary) text-(--color-on-primary) shrink-0 shadow-sm">
                         {branches.length}
                       </span>
                     )}
                     <ChevronDown
                       size={12}
-                      className={`opacity-80 transition-transform duration-200 flex-shrink-0 ${showBranchesPopup ? 'rotate-180' : 'group-hover:translate-y-0.5'
+                      className={`opacity-80 transition-transform duration-200 shrink-0 ${showBranchesPopup ? 'rotate-180' : 'group-hover:translate-y-0.5'
                         }`}
                     />
                   </button>
@@ -900,12 +878,12 @@ export const Header = memo(function Header() {
                   {showBranchesPopup && (
                     <div
                       className={`
-                        hidden sm:block absolute top-full mt-2.5 z-50 max-h-[580px] sm:w-[450px] md:w-[490px] overflow-y-auto overscroll-contain touch-pan-y custom-scrollbar
-                        rounded-3xl bg-[var(--color-surface)]/95 dark:bg-[var(--color-surface)]/95
-                        backdrop-blur-2xl border border-[var(--color-border)]/90 dark:border-white/[0.12]
+                        hidden sm:block absolute top-full mt-2.5 z-50 max-h-145 sm:w-112.5 md:w-122.5 overflow-y-auto overscroll-contain touch-pan-y custom-scrollbar
+                        rounded-3xl bg-(--color-surface)/95 dark:bg-(--color-surface)/95
+                        backdrop-blur-2xl border border-(--color-border)/90 dark:border-white/12
                         p-5 sm:p-6 shadow-[0_24px_60px_-12px_rgba(0,0,0,0.25),0_0_0_1px_rgba(0,0,0,0.05)]
                         dark:shadow-[0_25px_65px_-12px_rgba(0,0,0,0.7),0_0_0_1px_rgba(255,255,255,0.08)]
-                        text-[var(--color-text-primary)] animate-popup-dropdown
+                        text-(--color-text-primary) animate-popup-dropdown
                         ${isRTL ? 'right-0 left-auto' : 'left-0 right-auto'}
                       `}
                       role="dialog"
@@ -917,16 +895,16 @@ export const Header = memo(function Header() {
                       />
 
                       {/* Branches Header */}
-                      <div className="flex items-center justify-between pb-3.5 mb-3.5 border-b border-[var(--color-border)]/60">
+                      <div className="flex items-center justify-between pb-3.5 mb-3.5 border-b border-(--color-border)/60">
                         <div className="flex items-center gap-2.5">
-                          <div className="h-9 w-9 rounded-xl bg-[var(--color-primary)]/15 border border-[var(--color-primary)]/30 flex items-center justify-center text-[var(--color-primary)] shadow-sm">
+                          <div className="h-9 w-9 rounded-xl bg-(--color-primary)/15 border border-(--color-primary)/30 flex items-center justify-center text-(--color-primary) shadow-sm">
                             <Store size={17} />
                           </div>
                           <div>
-                            <h3 className="text-sm font-bold tracking-tight text-[var(--color-text-primary)]">
+                            <h3 className="text-sm font-bold tracking-tight text-(--color-text-primary)">
                               {t('header.branchesTitle')}
                             </h3>
-                            <p className="text-[11px] text-[var(--color-text-secondary)] font-medium">
+                            <p className="text-[11px] text-(--color-text-secondary) font-medium">
                               {branches.length} {branches.length === 1 ? t('header.availableBranchSingle') : t('header.availableBranchPlural')}
                             </p>
                           </div>
@@ -934,7 +912,7 @@ export const Header = memo(function Header() {
                         <button
                           type="button"
                           onClick={() => setShowBranchesPopup(false)}
-                          className="h-7 w-7 rounded-full bg-[var(--color-surface-subtle)] hover:bg-[var(--color-surface-elevated)] border border-[var(--color-border)]/60 active:scale-90 flex items-center justify-center text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] transition-all cursor-pointer"
+                          className="h-7 w-7 rounded-full bg-(--color-surface-subtle) hover:bg-(--color-surface-elevated) border border-(--color-border)/60 active:scale-90 flex items-center justify-center text-(--color-text-secondary) hover:text-(--color-text-primary) transition-all cursor-pointer"
                           aria-label={t('header.close')}
                         >
                           <X size={14} />
@@ -942,12 +920,12 @@ export const Header = memo(function Header() {
                       </div>
 
                       {/* Instructions Hint */}
-                      <p className="text-xs text-[var(--color-text-muted)] mb-3 px-0.5">
+                      <p className="text-xs text-(--color-text-muted) mb-3 px-0.5">
                         {t('header.selectBranchHint')}
                       </p>
 
                       {/* Branches List */}
-                      <div className="space-y-2.5 max-h-[380px] overflow-y-auto overscroll-contain touch-pan-y pe-1">
+                      <div className="space-y-2.5 max-h-95 overflow-y-auto overscroll-contain touch-pan-y pe-1">
                         {branches.map((b) => {
                           const isSelected = String(b.id) === String(activeBranchId);
                           const branchLoc = b.address?.formattedAddress || b.location;
@@ -960,8 +938,8 @@ export const Header = memo(function Header() {
                             <div
                               key={b.id}
                               className={`w-full flex flex-col text-start p-3.5 rounded-2xl transition-all duration-200 cursor-pointer border ${isSelected
-                                  ? 'bg-[var(--color-primary)]/8 border-[var(--color-primary)] shadow-md ring-1 ring-[var(--color-primary)]/30'
-                                  : 'bg-[var(--color-surface-subtle)]/50 hover:bg-[var(--color-surface-subtle)] border-[var(--color-border)]/70 hover:border-[var(--color-primary)]/40'
+                                  ? 'bg-(--color-primary)/8 border-(--color-primary) shadow-md ring-1 ring-(--color-primary)/30'
+                                  : 'bg-(--color-surface-subtle)/50 hover:bg-(--color-surface-subtle) border-(--color-border)/70 hover:border-(--color-primary)/40'
                                 }`}
                               onClick={() => {
                                 setActiveBranchId(b.id);
@@ -971,29 +949,29 @@ export const Header = memo(function Header() {
                               <div className="flex items-start justify-between gap-3">
                                 <div className="flex-1 min-w-0">
                                   <div className="flex items-center gap-2 mb-1">
-                                    <h4 className={`font-bold text-sm leading-snug truncate ${isSelected ? 'text-[var(--color-primary)]' : 'text-[var(--color-text-primary)]'
+                                    <h4 className={`font-bold text-sm leading-snug truncate ${isSelected ? 'text-(--color-primary)' : 'text-(--color-text-primary)'
                                       }`}>
                                       {b.name}
                                     </h4>
                                     {b.isMainBranch && (
-                                      <span className="px-1.5 py-0.5 rounded-md text-[9px] font-bold bg-[var(--color-primary)]/15 text-[var(--color-primary)] border border-[var(--color-primary)]/30 flex-shrink-0">
+                                      <span className="px-1.5 py-0.5 rounded-md text-[9px] font-bold bg-(--color-primary)/15 text-(--color-primary) border border-(--color-primary)/30 shrink-0">
                                         {t('header.mainBranch')}
                                       </span>
                                     )}
                                   </div>
                                   {branchLoc && (
-                                    <p className="text-xs text-[var(--color-text-secondary)] flex items-center gap-1.5 truncate">
-                                      <MapPin size={12} className="text-[var(--color-text-muted)] flex-shrink-0" />
+                                    <p className="text-xs text-(--color-text-secondary) flex items-center gap-1.5 truncate">
+                                      <MapPin size={12} className="text-(--color-text-muted) shrink-0" />
                                       <span className="truncate">{branchLoc}</span>
                                     </p>
                                   )}
                                 </div>
 
-                                <div className="flex-shrink-0 pt-0.5">
+                                <div className="shrink-0 pt-0.5">
                                   <div
                                     className={`h-5 w-5 rounded-full flex items-center justify-center border transition-all ${isSelected
-                                        ? 'bg-[var(--color-primary)] border-[var(--color-primary)] text-[var(--color-on-primary)] shadow-sm'
-                                        : 'border-[var(--color-border-strong)] bg-[var(--color-surface)]'
+                                        ? 'bg-(--color-primary) border-(--color-primary) text-(--color-on-primary) shadow-sm'
+                                        : 'border-(--color-border-strong) bg-(--color-surface)'
                                       }`}
                                   >
                                     {isSelected && <Check size={12} strokeWidth={3} />}
@@ -1002,14 +980,14 @@ export const Header = memo(function Header() {
                               </div>
 
                               {(mapsUrl || (typeof branchPhone === 'string' && branchPhone.trim())) && (
-                                <div className="flex items-center gap-2 mt-2.5 pt-2 border-t border-[var(--color-border)]/40">
+                                <div className="flex items-center gap-2 mt-2.5 pt-2 border-t border-(--color-border)/40">
                                   {mapsUrl && (
                                     <a
                                       href={mapsUrl}
                                       target="_blank"
                                       rel="noopener noreferrer"
                                       onClick={(e) => e.stopPropagation()}
-                                      className="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-[var(--color-surface)] hover:bg-[var(--color-primary)]/10 text-[var(--color-primary)] border border-[var(--color-border)]/80 transition-colors cursor-pointer"
+                                      className="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-(--color-surface) hover:bg-(--color-primary)/10 text-(--color-primary) border border-(--color-border)/80 transition-colors cursor-pointer"
                                     >
                                       <Navigation size={11} />
                                       <span>{t('header.directionsAndMap')}</span>
@@ -1019,7 +997,7 @@ export const Header = memo(function Header() {
                                     <a
                                       href={`tel:${branchPhone.trim()}`}
                                       onClick={(e) => e.stopPropagation()}
-                                      className="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-[var(--color-surface)] hover:bg-[var(--color-primary)]/10 text-[var(--color-primary)] border border-[var(--color-border)]/80 transition-colors cursor-pointer"
+                                      className="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-(--color-surface) hover:bg-(--color-primary)/10 text-(--color-primary) border border-(--color-border)/80 transition-colors cursor-pointer"
                                       dir="ltr"
                                     >
                                       <Phone size={11} />
@@ -1037,7 +1015,7 @@ export const Header = memo(function Header() {
 
                   {/* ─── MOBILE MODAL PORTAL: BRANCHES ─── */}
                   {mounted && showBranchesPopup && createPortal(
-                    <div className="fixed inset-0 z-[998] sm:hidden">
+                    <div className="fixed inset-0 z-998 sm:hidden">
                       <button
                         type="button"
                         aria-label={t('header.close')}
@@ -1047,22 +1025,22 @@ export const Header = memo(function Header() {
                       />
 
                       <div
-                        className="fixed inset-x-0 bottom-0 z-[999] max-h-[85dvh] overflow-y-auto overscroll-contain touch-pan-y rounded-t-[2rem] bg-[var(--color-surface)] dark:bg-[var(--color-surface)] border-t border-[var(--color-border)] dark:border-white/[0.12] p-5 pb-9 shadow-2xl text-[var(--color-text-primary)] animate-popup-sheet custom-scrollbar"
+                        className="fixed inset-x-0 bottom-0 z-999 max-h-[85dvh] overflow-y-auto overscroll-contain touch-pan-y rounded-t-4xl bg-(--color-surface) dark:bg-(--color-surface) border-t border-(--color-border) dark:border-white/12 p-5 pb-9 shadow-2xl text-(--color-text-primary) animate-popup-sheet custom-scrollbar"
                         role="dialog"
                         aria-modal="true"
                       >
-                        <div className="w-12 h-1.5 bg-[var(--color-border-strong)] rounded-full mx-auto mb-4 opacity-50" />
+                        <div className="w-12 h-1.5 bg-(--color-border-strong) rounded-full mx-auto mb-4 opacity-50" />
 
-                        <div className="flex items-center justify-between pb-3.5 mb-3.5 border-b border-[var(--color-border)]/60">
+                        <div className="flex items-center justify-between pb-3.5 mb-3.5 border-b border-(--color-border)/60">
                           <div className="flex items-center gap-2.5">
-                            <div className="h-9 w-9 rounded-xl bg-[var(--color-primary)]/15 border border-[var(--color-primary)]/30 flex items-center justify-center text-[var(--color-primary)] shadow-sm">
+                            <div className="h-9 w-9 rounded-xl bg-(--color-primary)/15 border border-(--color-primary)/30 flex items-center justify-center text-(--color-primary) shadow-sm">
                               <Store size={17} />
                             </div>
                             <div>
-                              <h3 className="text-sm font-bold tracking-tight text-[var(--color-text-primary)]">
+                              <h3 className="text-sm font-bold tracking-tight text-(--color-text-primary)">
                                 {t('header.branchesTitle')}
                               </h3>
-                              <p className="text-[11px] text-[var(--color-text-secondary)] font-medium">
+                              <p className="text-[11px] text-(--color-text-secondary) font-medium">
                                 {branches.length} {branches.length === 1 ? t('header.availableBranchSingle') : t('header.availableBranchPlural')}
                               </p>
                             </div>
@@ -1070,14 +1048,14 @@ export const Header = memo(function Header() {
                           <button
                             type="button"
                             onClick={() => setShowBranchesPopup(false)}
-                            className="h-7 w-7 rounded-full bg-[var(--color-surface-subtle)] hover:bg-[var(--color-surface-elevated)] border border-[var(--color-border)]/60 active:scale-90 flex items-center justify-center text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] transition-all cursor-pointer"
+                            className="h-7 w-7 rounded-full bg-(--color-surface-subtle) hover:bg-(--color-surface-elevated) border border-(--color-border)/60 active:scale-90 flex items-center justify-center text-(--color-text-secondary) hover:text-(--color-text-primary) transition-all cursor-pointer"
                             aria-label={t('header.close')}
                           >
                             <X size={14} />
                           </button>
                         </div>
 
-                        <p className="text-xs text-[var(--color-text-muted)] mb-3 px-0.5">
+                        <p className="text-xs text-(--color-text-muted) mb-3 px-0.5">
                           {t('header.selectBranchHint')}
                         </p>
 
@@ -1094,8 +1072,8 @@ export const Header = memo(function Header() {
                               <div
                                 key={b.id}
                                 className={`w-full flex flex-col text-start p-3.5 rounded-2xl transition-all duration-200 cursor-pointer border ${isSelected
-                                    ? 'bg-[var(--color-primary)]/8 border-[var(--color-primary)] shadow-md ring-1 ring-[var(--color-primary)]/30'
-                                    : 'bg-[var(--color-surface-subtle)]/50 hover:bg-[var(--color-surface-subtle)] border-[var(--color-border)]/70 hover:border-[var(--color-primary)]/40'
+                                    ? 'bg-(--color-primary)/8 border-(--color-primary) shadow-md ring-1 ring-(--color-primary)/30'
+                                    : 'bg-(--color-surface-subtle)/50 hover:bg-(--color-surface-subtle) border-(--color-border)/70 hover:border-(--color-primary)/40'
                                   }`}
                                 onClick={() => {
                                   setActiveBranchId(b.id);
@@ -1105,29 +1083,29 @@ export const Header = memo(function Header() {
                                 <div className="flex items-start justify-between gap-3">
                                   <div className="flex-1 min-w-0">
                                     <div className="flex items-center gap-2 mb-1">
-                                      <h4 className={`font-bold text-sm leading-snug truncate ${isSelected ? 'text-[var(--color-primary)]' : 'text-[var(--color-text-primary)]'
+                                      <h4 className={`font-bold text-sm leading-snug truncate ${isSelected ? 'text-(--color-primary)' : 'text-(--color-text-primary)'
                                         }`}>
                                         {b.name}
                                       </h4>
                                       {b.isMainBranch && (
-                                        <span className="px-1.5 py-0.5 rounded-md text-[9px] font-bold bg-[var(--color-primary)]/15 text-[var(--color-primary)] border border-[var(--color-primary)]/30 flex-shrink-0">
+                                        <span className="px-1.5 py-0.5 rounded-md text-[9px] font-bold bg-(--color-primary)/15 text-(--color-primary) border border-(--color-primary)/30 shrink-0">
                                           {t('header.mainBranch')}
                                         </span>
                                       )}
                                     </div>
                                     {branchLoc && (
-                                      <p className="text-xs text-[var(--color-text-secondary)] flex items-center gap-1.5 truncate">
-                                        <MapPin size={12} className="text-[var(--color-text-muted)] flex-shrink-0" />
+                                      <p className="text-xs text-(--color-text-secondary) flex items-center gap-1.5 truncate">
+                                        <MapPin size={12} className="text-(--color-text-muted) shrink-0" />
                                         <span className="truncate">{branchLoc}</span>
                                       </p>
                                     )}
                                   </div>
 
-                                  <div className="flex-shrink-0 pt-0.5">
+                                  <div className="shrink-0 pt-0.5">
                                     <div
                                       className={`h-5 w-5 rounded-full flex items-center justify-center border transition-all ${isSelected
-                                          ? 'bg-[var(--color-primary)] border-[var(--color-primary)] text-[var(--color-on-primary)] shadow-sm'
-                                          : 'border-[var(--color-border-strong)] bg-[var(--color-surface)]'
+                                          ? 'bg-(--color-primary) border-(--color-primary) text-(--color-on-primary) shadow-sm'
+                                          : 'border-(--color-border-strong) bg-(--color-surface)'
                                         }`}
                                     >
                                       {isSelected && <Check size={12} strokeWidth={3} />}
@@ -1136,14 +1114,14 @@ export const Header = memo(function Header() {
                                 </div>
 
                                 {(mapsUrl || (typeof branchPhone === 'string' && branchPhone.trim())) && (
-                                  <div className="flex items-center gap-2 mt-2.5 pt-2 border-t border-[var(--color-border)]/40">
+                                  <div className="flex items-center gap-2 mt-2.5 pt-2 border-t border-(--color-border)/40">
                                     {mapsUrl && (
                                       <a
                                         href={mapsUrl}
                                         target="_blank"
                                         rel="noopener noreferrer"
                                         onClick={(e) => e.stopPropagation()}
-                                        className="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-[var(--color-surface)] hover:bg-[var(--color-primary)]/10 text-[var(--color-primary)] border border-[var(--color-border)]/80 transition-colors cursor-pointer"
+                                        className="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-(--color-surface) hover:bg-(--color-primary)/10 text-(--color-primary) border border-(--color-border)/80 transition-colors cursor-pointer"
                                       >
                                         <Navigation size={11} />
                                         <span>{t('header.directionsAndMap')}</span>
@@ -1153,7 +1131,7 @@ export const Header = memo(function Header() {
                                       <a
                                         href={`tel:${branchPhone.trim()}`}
                                         onClick={(e) => e.stopPropagation()}
-                                        className="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-[var(--color-surface)] hover:bg-[var(--color-primary)]/10 text-[var(--color-primary)] border border-[var(--color-border)]/80 transition-colors cursor-pointer"
+                                        className="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-(--color-surface) hover:bg-(--color-primary)/10 text-(--color-primary) border border-(--color-border)/80 transition-colors cursor-pointer"
                                         dir="ltr"
                                       >
                                         <Phone size={11} />
@@ -1174,7 +1152,7 @@ export const Header = memo(function Header() {
               )}
 
               {/* 2. Dedicated Social Media Popover Trigger Button */}
-              <div className="relative flex-shrink-0" ref={socialRef}>
+              <div className="relative shrink-0" ref={socialRef}>
                 <button
                   type="button"
                   onClick={() => {
@@ -1183,7 +1161,7 @@ export const Header = memo(function Header() {
                     setShowBranchesPopup(false);
                   }}
                   className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl backdrop-blur-xl border font-bold transition-all duration-200 cursor-pointer shadow-sm active:scale-95 group ${showSocialPopup
-                    ? 'bg-white/20 text-white border-[var(--color-primary)] ring-2 ring-[var(--color-primary)]/40 shadow-md'
+                    ? 'bg-white/20 text-white border-(--color-primary) ring-2 ring-(--color-primary)/40 shadow-md'
                     : 'bg-white/10 hover:bg-white/15 text-white/95 border-white/20 hover:border-white/35'
                     }`}
                   aria-expanded={showSocialPopup}
@@ -1191,7 +1169,7 @@ export const Header = memo(function Header() {
                   aria-label={t('header.socialChannels')}
                   title={t('header.socialChannels')}
                 >
-                  <AtSign size={13} className="text-[var(--color-primary)] group-hover:scale-110 transition-transform flex-shrink-0" />
+                  <AtSign size={13} className="text-(--color-primary) group-hover:scale-110 transition-transform shrink-0" />
                   <span className="hidden xs:inline text-xs">
                     {t('header.socials')}
                   </span>
@@ -1201,12 +1179,12 @@ export const Header = memo(function Header() {
                 {showSocialPopup && (
                   <div
                     className={`
-                      hidden sm:block absolute top-full mt-2.5 z-50 max-h-[580px] w-[370px] md:w-[400px] overflow-y-auto overscroll-contain touch-pan-y custom-scrollbar
-                      rounded-3xl bg-[var(--color-surface)]/95 dark:bg-[var(--color-surface)]/95
-                      backdrop-blur-2xl border border-[var(--color-border)]/90 dark:border-white/[0.12]
+                      hidden sm:block absolute top-full mt-2.5 z-50 max-h-145 w-92.5 md:w-100 overflow-y-auto overscroll-contain touch-pan-y custom-scrollbar
+                      rounded-3xl bg-(--color-surface)/95 dark:bg-(--color-surface)/95
+                      backdrop-blur-2xl border border-(--color-border)/90 dark:border-white/12
                       p-5 sm:p-6 shadow-[0_24px_60px_-12px_rgba(0,0,0,0.25),0_0_0_1px_rgba(0,0,0,0.05)]
                       dark:shadow-[0_25px_65px_-12px_rgba(0,0,0,0.7),0_0_0_1px_rgba(255,255,255,0.08)]
-                      text-[var(--color-text-primary)] animate-popup-dropdown
+                      text-(--color-text-primary) animate-popup-dropdown
                       ${isRTL ? 'right-0 left-auto' : 'left-0 right-auto'}
                     `}
                   >
@@ -1216,23 +1194,23 @@ export const Header = memo(function Header() {
                     />
 
                     {/* Header */}
-                    <div className="flex items-center justify-between pb-3.5 mb-3.5 border-b border-[var(--color-border)]/60">
+                    <div className="flex items-center justify-between pb-3.5 mb-3.5 border-b border-(--color-border)/60">
                       <div className="flex items-center gap-2.5">
-                        <div className="h-9 w-9 rounded-xl bg-[var(--color-primary)]/15 border border-[var(--color-primary)]/30 flex items-center justify-center text-[var(--color-primary)] shadow-sm">
+                        <div className="h-9 w-9 rounded-xl bg-(--color-primary)/15 border border-(--color-primary)/30 flex items-center justify-center text-(--color-primary) shadow-sm">
                           <AtSign size={17} />
                         </div>
                         <div>
-                          <h3 className="text-sm font-bold tracking-tight text-[var(--color-text-primary)]">
+                          <h3 className="text-sm font-bold tracking-tight text-(--color-text-primary)">
                             {t('header.socialChannels')}
                           </h3>
-                          <p className="text-[11px] text-[var(--color-text-secondary)] font-medium truncate max-w-[200px]">
+                          <p className="text-[11px] text-(--color-text-secondary) font-medium truncate max-w-50">
                             {brandName}
                           </p>
                         </div>
                       </div>
                       <button
                         onClick={() => setShowSocialPopup(false)}
-                        className="h-7 w-7 rounded-full bg-[var(--color-surface-subtle)] hover:bg-[var(--color-surface-elevated)] border border-[var(--color-border)]/60 active:scale-90 flex items-center justify-center text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] transition-all cursor-pointer"
+                        className="h-7 w-7 rounded-full bg-(--color-surface-subtle) hover:bg-(--color-surface-elevated) border border-(--color-border)/60 active:scale-90 flex items-center justify-center text-(--color-text-secondary) hover:text-(--color-text-primary) transition-all cursor-pointer"
                         aria-label={t('header.close')}
                       >
                         <X size={14} />
@@ -1243,22 +1221,22 @@ export const Header = memo(function Header() {
                     {phone && (
                       <a
                         href={`tel:${phone.trim()}`}
-                        className="mb-3.5 flex items-center justify-between p-2.5 px-3 rounded-2xl bg-[var(--color-surface-subtle)]/70 hover:bg-[var(--color-surface-subtle)] border border-[var(--color-border)]/80 hover:border-[var(--color-primary)]/40 transition-all shadow-sm group cursor-pointer"
+                        className="mb-3.5 flex items-center justify-between p-2.5 px-3 rounded-2xl bg-(--color-surface-subtle)/70 hover:bg-(--color-surface-subtle) border border-(--color-border)/80 hover:border-(--color-primary)/40 transition-all shadow-sm group cursor-pointer"
                       >
                         <div className="flex items-center gap-2.5 min-w-0">
-                          <div className="w-8 h-8 rounded-xl bg-[var(--color-primary)]/15 text-[var(--color-primary)] flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform">
+                          <div className="w-8 h-8 rounded-xl bg-(--color-primary)/15 text-(--color-primary) flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
                             <Phone size={14} />
                           </div>
                           <div className="min-w-0">
-                            <span className="text-[10px] font-medium text-[var(--color-text-muted)] block">
+                            <span className="text-[10px] font-medium text-(--color-text-muted) block">
                               {t('header.directPhoneCall')}
                             </span>
-                            <span dir="ltr" className="font-mono text-xs font-bold text-[var(--color-text-primary)] block truncate">
+                            <span dir="ltr" className="font-mono text-xs font-bold text-(--color-text-primary) block truncate">
                               {phone.trim()}
                             </span>
                           </div>
                         </div>
-                        <span className="text-[11px] px-2.5 py-1 rounded-lg bg-[var(--color-primary)]/15 hover:bg-[var(--color-primary)]/25 text-[var(--color-primary)] font-bold border border-[var(--color-primary)]/30 flex-shrink-0 transition-colors">
+                        <span className="text-[11px] px-2.5 py-1 rounded-lg bg-(--color-primary)/15 hover:bg-(--color-primary)/25 text-(--color-primary) font-bold border border-(--color-primary)/30 shrink-0 transition-colors">
                           {t('header.callNow')}
                         </span>
                       </a>
@@ -1266,26 +1244,26 @@ export const Header = memo(function Header() {
 
                     {/* Digital Menu Link Share (CLEAN INTEGRATED INPUT GROUP) */}
                     <div className="mb-3.5">
-                      <div className="text-[11px] font-bold text-[var(--color-text-secondary)] mb-1.5 flex items-center justify-between px-0.5">
+                      <div className="text-[11px] font-bold text-(--color-text-secondary) mb-1.5 flex items-center justify-between px-0.5">
                         <span>{t('header.digitalMenuLink')}</span>
                         {copiedLink && (
-                          <span className="text-[10px] font-bold text-[var(--color-primary)] flex items-center gap-1 animate-pulse">
+                          <span className="text-[10px] font-bold text-(--color-primary) flex items-center gap-1 animate-pulse">
                             <Check size={11} />
                             {t('header.copiedToClipboard')}
                           </span>
                         )}
                       </div>
-                      <div className="flex items-center gap-1 p-1 rounded-xl bg-[var(--color-surface-subtle)]/70 border border-[var(--color-border)]/80 focus-within:border-[var(--color-primary)]/60 focus-within:ring-2 focus-within:ring-[var(--color-primary)]/15 transition-all">
+                      <div className="flex items-center gap-1 p-1 rounded-xl bg-(--color-surface-subtle)/70 border border-(--color-border)/80 focus-within:border-(--color-primary)/60 focus-within:ring-2 focus-within:ring-(--color-primary)/15 transition-all">
                         <input
                           type="text"
                           readOnly
                           value={typeof window !== 'undefined' ? window.location.href : ''}
-                          className="flex-1 bg-transparent px-2.5 py-1 text-xs text-[var(--color-text-secondary)] select-all focus:outline-none"
+                          className="flex-1 bg-transparent px-2.5 py-1 text-xs text-(--color-text-secondary) select-all focus:outline-none"
                         />
                         <button
                           type="button"
                           onClick={handleCopyLink}
-                          className="px-3 py-1 rounded-lg bg-[var(--color-primary)] hover:bg-[var(--color-primary-dark)] active:scale-95 text-[var(--color-on-primary)] font-bold text-xs flex items-center gap-1.5 transition-all shadow-sm cursor-pointer flex-shrink-0"
+                          className="px-3 py-1 rounded-lg bg-(--color-primary) hover:bg-(--color-primary-dark) active:scale-95 text-(--color-on-primary) font-bold text-xs flex items-center gap-1.5 transition-all shadow-sm cursor-pointer shrink-0"
                         >
                           {copiedLink ? <Check size={12} /> : <Copy size={12} />}
                           <span>{copiedLink ? t('header.copied') : t('header.copy')}</span>
@@ -1295,7 +1273,7 @@ export const Header = memo(function Header() {
 
                     {/* Social Media Channels Grid */}
                     <div className="space-y-1.5">
-                      <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--color-text-muted)] px-0.5">
+                      <div className="text-[10px] font-bold uppercase tracking-wider text-(--color-text-muted) px-0.5">
                         {t('header.socialChannelsList')}
                       </div>
 
@@ -1310,31 +1288,31 @@ export const Header = memo(function Header() {
                                 href={item.url}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="flex items-center justify-between p-2.5 rounded-2xl border border-[var(--color-border)]/80 bg-[var(--color-surface-subtle)]/60 hover:bg-[var(--color-surface)] hover:border-[var(--color-primary)]/50 transition-all duration-200 group cursor-pointer shadow-sm"
+                                className="flex items-center justify-between p-2.5 rounded-2xl border border-(--color-border)/80 bg-(--color-surface-subtle)/60 hover:bg-(--color-surface) hover:border-(--color-primary)/50 transition-all duration-200 group cursor-pointer shadow-sm"
                               >
                                 <div className="flex items-center gap-2.5 min-w-0">
                                   <div
-                                    className={`w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0 transition-transform duration-200 group-hover:scale-105 shadow-sm border ${brandStyle.iconBg || ''}`}
+                                    className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105 shadow-sm border ${brandStyle.iconBg || ''}`}
                                     style={brandStyle.style}
                                   >
                                     <IconComponent size={15} color={brandStyle.iconColor} />
                                   </div>
                                   <div className="min-w-0">
-                                    <span className="font-bold text-xs text-[var(--color-text-primary)] group-hover:text-[var(--color-primary)] block truncate transition-colors">
+                                    <span className="font-bold text-xs text-(--color-text-primary) group-hover:text-(--color-primary) block truncate transition-colors">
                                       {item.name}
                                     </span>
-                                    <span className="text-[10px] text-[var(--color-text-muted)] block truncate">
+                                    <span className="text-[10px] text-(--color-text-muted) block truncate">
                                       {item.badgeText}
                                     </span>
                                   </div>
                                 </div>
-                                <ExternalLink size={12} className="text-[var(--color-text-muted)] group-hover:text-[var(--color-primary)] transition-colors flex-shrink-0 ms-1" />
+                                <ExternalLink size={12} className="text-(--color-text-muted) group-hover:text-(--color-primary) transition-colors shrink-0 ms-1" />
                               </a>
                             );
                           })}
                         </div>
                       ) : (
-                        <div className="p-3 rounded-xl bg-[var(--color-surface-subtle)] border border-[var(--color-border)]/60 text-center text-xs text-[var(--color-text-muted)]">
+                        <div className="p-3 rounded-xl bg-(--color-surface-subtle) border border-(--color-border)/60 text-center text-xs text-(--color-text-muted)">
                           {t('header.shareHint')}
                         </div>
                       )}
@@ -1344,7 +1322,7 @@ export const Header = memo(function Header() {
 
                 {/* ─── MOBILE MODAL PORTAL: SOCIAL MEDIA & SHARE ─── */}
                 {mounted && showSocialPopup && createPortal(
-                  <div className="fixed inset-0 z-[998] sm:hidden">
+                  <div className="fixed inset-0 z-998 sm:hidden">
                     <button
                       type="button"
                       aria-label={t('header.close')}
@@ -1354,29 +1332,29 @@ export const Header = memo(function Header() {
                     />
 
                     <div
-                      className="fixed inset-x-0 bottom-0 z-[999] max-h-[85dvh] overflow-y-auto overscroll-contain touch-pan-y rounded-t-[2rem] bg-[var(--color-surface)] dark:bg-[var(--color-surface)] border-t border-[var(--color-border)] dark:border-white/[0.12] p-5 pb-9 shadow-2xl text-[var(--color-text-primary)] animate-popup-sheet custom-scrollbar"
+                      className="fixed inset-x-0 bottom-0 z-999 max-h-[85dvh] overflow-y-auto overscroll-contain touch-pan-y rounded-t-4xl bg-(--color-surface) dark:bg-(--color-surface) border-t border-(--color-border) dark:border-white/12 p-5 pb-9 shadow-2xl text-(--color-text-primary) animate-popup-sheet custom-scrollbar"
                       role="dialog"
                       aria-modal="true"
                     >
-                      <div className="w-12 h-1.5 bg-[var(--color-border-strong)] rounded-full mx-auto mb-4 opacity-50" />
+                      <div className="w-12 h-1.5 bg-(--color-border-strong) rounded-full mx-auto mb-4 opacity-50" />
 
-                      <div className="flex items-center justify-between pb-3.5 mb-3.5 border-b border-[var(--color-border)]/60">
+                      <div className="flex items-center justify-between pb-3.5 mb-3.5 border-b border-(--color-border)/60">
                         <div className="flex items-center gap-2.5">
-                          <div className="h-9 w-9 rounded-xl bg-[var(--color-primary)]/15 border border-[var(--color-primary)]/30 flex items-center justify-center text-[var(--color-primary)] shadow-sm">
+                          <div className="h-9 w-9 rounded-xl bg-(--color-primary)/15 border border-(--color-primary)/30 flex items-center justify-center text-(--color-primary) shadow-sm">
                             <AtSign size={17} />
                           </div>
                           <div>
-                            <h3 className="text-sm font-bold tracking-tight text-[var(--color-text-primary)]">
+                            <h3 className="text-sm font-bold tracking-tight text-(--color-text-primary)">
                               {t('header.socialChannels')}
                             </h3>
-                            <p className="text-[11px] text-[var(--color-text-secondary)] font-medium truncate max-w-[200px]">
+                            <p className="text-[11px] text-(--color-text-secondary) font-medium truncate max-w-50">
                               {brandName}
                             </p>
                           </div>
                         </div>
                         <button
                           onClick={() => setShowSocialPopup(false)}
-                          className="h-7 w-7 rounded-full bg-[var(--color-surface-subtle)] hover:bg-[var(--color-surface-elevated)] border border-[var(--color-border)]/60 active:scale-90 flex items-center justify-center text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] transition-all cursor-pointer"
+                          className="h-7 w-7 rounded-full bg-(--color-surface-subtle) hover:bg-(--color-surface-elevated) border border-(--color-border)/60 active:scale-90 flex items-center justify-center text-(--color-text-secondary) hover:text-(--color-text-primary) transition-all cursor-pointer"
                           aria-label={t('header.close')}
                         >
                           <X size={14} />
@@ -1387,22 +1365,22 @@ export const Header = memo(function Header() {
                       {phone && (
                         <a
                           href={`tel:${phone.trim()}`}
-                          className="mb-3.5 flex items-center justify-between p-2.5 px-3 rounded-2xl bg-[var(--color-surface-subtle)]/70 hover:bg-[var(--color-surface-subtle)] border border-[var(--color-border)]/80 hover:border-[var(--color-primary)]/40 transition-all shadow-sm group cursor-pointer"
+                          className="mb-3.5 flex items-center justify-between p-2.5 px-3 rounded-2xl bg-(--color-surface-subtle)/70 hover:bg-(--color-surface-subtle) border border-(--color-border)/80 hover:border-(--color-primary)/40 transition-all shadow-sm group cursor-pointer"
                         >
                           <div className="flex items-center gap-2.5 min-w-0">
-                            <div className="w-8 h-8 rounded-xl bg-[var(--color-primary)]/15 text-[var(--color-primary)] flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform">
+                            <div className="w-8 h-8 rounded-xl bg-(--color-primary)/15 text-(--color-primary) flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
                               <Phone size={14} />
                             </div>
                             <div className="min-w-0">
-                              <span className="text-[10px] font-medium text-[var(--color-text-muted)] block">
+                              <span className="text-[10px] font-medium text-(--color-text-muted) block">
                                 {t('header.directPhoneCall')}
                               </span>
-                              <span dir="ltr" className="font-mono text-xs font-bold text-[var(--color-text-primary)] block truncate">
+                              <span dir="ltr" className="font-mono text-xs font-bold text-(--color-text-primary) block truncate">
                                 {phone.trim()}
                               </span>
                             </div>
                           </div>
-                          <span className="text-[11px] px-2.5 py-1 rounded-lg bg-[var(--color-primary)]/15 hover:bg-[var(--color-primary)]/25 text-[var(--color-primary)] font-bold border border-[var(--color-primary)]/30 flex-shrink-0 transition-colors">
+                          <span className="text-[11px] px-2.5 py-1 rounded-lg bg-(--color-primary)/15 hover:bg-(--color-primary)/25 text-(--color-primary) font-bold border border-(--color-primary)/30 shrink-0 transition-colors">
                             {t('header.callNow')}
                           </span>
                         </a>
@@ -1410,26 +1388,26 @@ export const Header = memo(function Header() {
 
                       {/* Digital Menu Link Share */}
                       <div className="mb-3.5">
-                        <div className="text-[11px] font-bold text-[var(--color-text-secondary)] mb-1.5 flex items-center justify-between px-0.5">
+                        <div className="text-[11px] font-bold text-(--color-text-secondary) mb-1.5 flex items-center justify-between px-0.5">
                           <span>{t('header.digitalMenuLink')}</span>
                           {copiedLink && (
-                            <span className="text-[10px] font-bold text-[var(--color-primary)] flex items-center gap-1 animate-pulse">
+                            <span className="text-[10px] font-bold text-(--color-primary) flex items-center gap-1 animate-pulse">
                               <Check size={11} />
                               {t('header.copiedToClipboard')}
                             </span>
                           )}
                         </div>
-                        <div className="flex items-center gap-1 p-1 rounded-xl bg-[var(--color-surface-subtle)]/70 border border-[var(--color-border)]/80 focus-within:border-[var(--color-primary)]/60 focus-within:ring-2 focus-within:ring-[var(--color-primary)]/15 transition-all">
+                        <div className="flex items-center gap-1 p-1 rounded-xl bg-(--color-surface-subtle)/70 border border-(--color-border)/80 focus-within:border-(--color-primary)/60 focus-within:ring-2 focus-within:ring-(--color-primary)/15 transition-all">
                           <input
                             type="text"
                             readOnly
                             value={typeof window !== 'undefined' ? window.location.href : ''}
-                            className="flex-1 bg-transparent px-2.5 py-1 text-xs text-[var(--color-text-secondary)] select-all focus:outline-none"
+                            className="flex-1 bg-transparent px-2.5 py-1 text-xs text-(--color-text-secondary) select-all focus:outline-none"
                           />
                           <button
                             type="button"
                             onClick={handleCopyLink}
-                            className="px-3 py-1 rounded-lg bg-[var(--color-primary)] hover:bg-[var(--color-primary-dark)] active:scale-95 text-[var(--color-on-primary)] font-bold text-xs flex items-center gap-1.5 transition-all shadow-sm cursor-pointer flex-shrink-0"
+                            className="px-3 py-1 rounded-lg bg-(--color-primary) hover:bg-(--color-primary-dark) active:scale-95 text-(--color-on-primary) font-bold text-xs flex items-center gap-1.5 transition-all shadow-sm cursor-pointer shrink-0"
                           >
                             {copiedLink ? <Check size={12} /> : <Copy size={12} />}
                             <span>{copiedLink ? t('header.copied') : t('header.copy')}</span>
@@ -1439,7 +1417,7 @@ export const Header = memo(function Header() {
 
                       {/* Social Media Channels Grid */}
                       <div className="space-y-1.5">
-                        <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--color-text-muted)] px-0.5">
+                        <div className="text-[10px] font-bold uppercase tracking-wider text-(--color-text-muted) px-0.5">
                           {t('header.socialChannelsList')}
                         </div>
 
@@ -1454,31 +1432,31 @@ export const Header = memo(function Header() {
                                   href={item.url}
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  className="flex items-center justify-between p-2.5 rounded-2xl border border-[var(--color-border)]/80 bg-[var(--color-surface-subtle)]/60 hover:bg-[var(--color-surface)] hover:border-[var(--color-primary)]/50 transition-all duration-200 group cursor-pointer shadow-sm"
+                                  className="flex items-center justify-between p-2.5 rounded-2xl border border-(--color-border)/80 bg-(--color-surface-subtle)/60 hover:bg-(--color-surface) hover:border-(--color-primary)/50 transition-all duration-200 group cursor-pointer shadow-sm"
                                 >
                                   <div className="flex items-center gap-2.5 min-w-0">
                                     <div
-                                      className={`w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0 transition-transform duration-200 group-hover:scale-105 shadow-sm border ${brandStyle.iconBg || ''}`}
+                                      className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105 shadow-sm border ${brandStyle.iconBg || ''}`}
                                       style={brandStyle.style}
                                     >
                                       <IconComponent size={15} color={brandStyle.iconColor} />
                                     </div>
                                     <div className="min-w-0">
-                                      <span className="font-bold text-xs text-[var(--color-text-primary)] group-hover:text-[var(--color-primary)] block truncate transition-colors">
+                                      <span className="font-bold text-xs text-(--color-text-primary) group-hover:text-(--color-primary) block truncate transition-colors">
                                         {item.name}
                                       </span>
-                                      <span className="text-[10px] text-[var(--color-text-muted)] block truncate">
+                                      <span className="text-[10px] text-(--color-text-muted) block truncate">
                                         {item.badgeText}
                                       </span>
                                     </div>
                                   </div>
-                                  <ExternalLink size={12} className="text-[var(--color-text-muted)] group-hover:text-[var(--color-primary)] transition-colors flex-shrink-0 ms-1" />
+                                  <ExternalLink size={12} className="text-(--color-text-muted) group-hover:text-(--color-primary) transition-colors shrink-0 ms-1" />
                                 </a>
                               );
                             })}
                           </div>
                         ) : (
-                          <div className="p-3 rounded-xl bg-[var(--color-surface-subtle)] border border-[var(--color-border)]/60 text-center text-xs text-[var(--color-text-muted)]">
+                          <div className="p-3 rounded-xl bg-(--color-surface-subtle) border border-(--color-border)/60 text-center text-xs text-(--color-text-muted)">
                             {t('header.shareHint')}
                           </div>
                         )}
@@ -1488,6 +1466,22 @@ export const Header = memo(function Header() {
                   document.body
                 )}
               </div>
+
+              {/* 3. Dine-In Review Boost Trigger */}
+              <button
+                type="button"
+                onClick={() => {
+                  if (typeof window !== 'undefined') {
+                    window.dispatchEvent(new CustomEvent('mot7km:open-review-boost'));
+                  }
+                }}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl backdrop-blur-xl border font-bold transition-all duration-200 cursor-pointer shadow-sm active:scale-95 bg-white/10 hover:bg-white/20 text-white/95 border-white/20 hover:border-amber-300/60 group"
+                aria-label={isRTL ? 'قيّم تجربتك' : 'Rate your experience'}
+                title={isRTL ? 'قيّم تجربتك' : 'Rate your experience'}
+              >
+                <Star size={13} className="text-amber-300 fill-amber-300 group-hover:scale-110 transition-transform shrink-0" />
+                <span className="text-xs">{isRTL ? 'قيّم تجربتك' : 'Rate Us'}</span>
+              </button>
             </div>
 
           </div>

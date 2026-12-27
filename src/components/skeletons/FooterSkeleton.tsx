@@ -4,12 +4,12 @@ import { Skeleton } from './SkeletonBase';
 export function FooterSkeleton() {
   return (
     <footer
-      className="relative overflow-hidden border-t border-[var(--color-border)] bg-[var(--color-surface)]"
+      className="relative overflow-hidden border-t border-(--color-border) bg-(--color-surface)"
       style={{ minHeight: '320px' }}
       aria-busy="true"
     >
       {/* Gradient top accent line */}
-      <div className="absolute top-0 inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-[var(--color-primary)]/30 to-transparent" />
+      <div className="absolute top-0 inset-x-0 h-0.5 bg-linear-to-r from-transparent via-(--color-primary)/30 to-transparent" />
 
       <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-10 sm:py-12">
         {/* Grid layout */}
@@ -17,7 +17,7 @@ export function FooterSkeleton() {
           {/* Column 1: Brand */}
           <div className="flex flex-col gap-3">
             <div className="flex items-center gap-2.5">
-              <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--color-border)] bg-[var(--color-surface-subtle)] shadow-sm skeleton-shimmer" />
+              <div className="flex h-10 w-10 items-center justify-center rounded-full border border-(--color-border) bg-(--color-surface-subtle) shadow-sm skeleton-shimmer" />
               <Skeleton className="h-6 w-32 rounded-lg" />
             </div>
             <Skeleton className="h-4 w-44 rounded-md" />
@@ -29,19 +29,19 @@ export function FooterSkeleton() {
             <Skeleton className="h-4 w-20 rounded-md" />
             <div className="flex flex-col gap-2.5">
               <div className="flex items-center gap-2">
-                <Phone size={14} className="text-[var(--color-text-muted)]/30 flex-shrink-0" />
+                <Phone size={14} className="text-(--color-text-muted)/30 shrink-0" />
                 <Skeleton className="h-4 w-32 rounded-md" />
               </div>
               <div className="flex items-center gap-2">
-                <MapPin size={14} className="text-[var(--color-text-muted)]/30 flex-shrink-0" />
+                <MapPin size={14} className="text-(--color-text-muted)/30 shrink-0" />
                 <Skeleton className="h-4 w-40 rounded-md" />
               </div>
               <div className="flex items-center gap-2">
-                <Mail size={14} className="text-[var(--color-text-muted)]/30 flex-shrink-0" />
+                <Mail size={14} className="text-(--color-text-muted)/30 shrink-0" />
                 <Skeleton className="h-4 w-28 rounded-md" />
               </div>
               <div className="flex items-center gap-2">
-                <Clock size={14} className="text-[var(--color-text-muted)]/30 flex-shrink-0" />
+                <Clock size={14} className="text-(--color-text-muted)/30 shrink-0" />
                 <Skeleton className="h-4 w-36 rounded-md" />
               </div>
             </div>
@@ -63,7 +63,7 @@ export function FooterSkeleton() {
               {Array.from({ length: 4 }).map((_, i) => (
                 <div
                   key={i}
-                  className="flex items-center justify-center w-10 h-10 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-subtle)]/50 shadow-sm skeleton-shimmer"
+                  className="flex items-center justify-center w-10 h-10 rounded-xl border border-(--color-border) bg-(--color-surface-subtle)/50 shadow-sm skeleton-shimmer"
                 />
               ))}
             </div>
@@ -71,12 +71,12 @@ export function FooterSkeleton() {
         </div>
 
         {/* Bottom divider + copyright */}
-        <div className="section-divider-premium w-full mb-6 border-t border-[var(--color-border)]/50" />
+        <div className="section-divider-premium w-full mb-6 border-t border-(--color-border)/50" />
         <div className="flex flex-col sm:flex-row items-center justify-between gap-2">
           <Skeleton className="h-4 w-48 rounded-md" />
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-[var(--color-border)]/40 bg-[var(--color-surface-subtle)]/40">
-            <div className="h-3 w-16 rounded-full bg-[var(--color-border)]/60" />
-            <div className="h-3 w-12 rounded-full bg-[var(--color-primary)]/40" />
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-(--color-border)/40 bg-(--color-surface-subtle)/40">
+            <div className="h-3 w-16 rounded-full bg-(--color-border)/60" />
+            <div className="h-3 w-12 rounded-full bg-(--color-primary)/40" />
           </div>
         </div>
       </div>

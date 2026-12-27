@@ -1,10 +1,27 @@
 'use client';
 
 import React, { useMemo, useEffect, useRef, useState } from 'react';
-import { ShoppingBag, X, Trash2, Minus, Plus } from 'lucide-react';
+import {
+  ShoppingBag,
+  X,
+  Trash2,
+  Minus,
+  Plus,
+  Utensils,
+  PackageCheck,
+  Bike,
+  AlertCircle,
+} from 'lucide-react';
 import Image from 'next/image';
-import { useTranslations } from 'next-intl';
+import { useTranslations, useLocale } from 'next-intl';
 import { usePathname } from 'next/navigation';
+import { formatCurrencyPrice } from '@/data/menu';
+import { useStore } from '@/store/storeHooks';
+import { trackMenuEvent } from '@/lib/analytics';
+import { WhatsAppIcon } from '@/components/icons';
+import { useUrlSearchParam } from '@/hooks/useClientSnapshot';
+
+type OrderType = 'dine_in' | 'takeaway' | 'delivery';
 
 interface CartItem {
   id: string;
@@ -24,6 +41,19 @@ interface CartDrawerProps {
   clearCart: () => void;
 }
 
+export function normalizeWhatsappPhone(raw: string): string {
+  const digits = raw.replace(/[^0-9]/g, '');
+  if (!digits) return '';
+  if (digits.startsWith('00')) return digits.slice(2);
+  if (digits.startsWith('0') && digits.length === 11) {
+    return `20${digits.slice(1)}`;
+  }
+  if (digits.length === 10 && digits.startsWith('1')) {
+    return `20${digits}`;
+  }
+  return digits;
+}
+
 export function CartDrawer({
   isOpen,
   onClose,
@@ -34,6 +64,29 @@ export function CartDrawer({
   clearCart,
 }: CartDrawerProps) {
   const t = useTranslations();
+  const locale = useLocale();
+  const isRTL = locale === 'ar';
+  const pathname = usePathname();
+
+  const {
+    tenantId,
+    businessName,
+    displayBusinessName,
+    whatsappNumber,
+    minOrderAmount,
+    currencyLabel,
+    currentBranch,
+  } = useStore();
+
+  const [orderType, setOrderType] = useState<OrderType>('dine_in');
+  const [tableNumberOverride, setTableNumberOverride] = useState<string | null>(null);
+  const [deliveryAddress, setDeliveryAddress] = useState('');
+  const [customerPhone, setCustomerPhone] = useState('');
+  const [notes, setNotes] = useState('');
+  const [formError, setFormError] = useState<string | null>(null);
+
+  const urlTableParam = useUrlSearchParam('table');
+  const tableNumber = tableNumberOverride ?? urlTableParam ?? '';
 
   const groupedItems = useMemo(() => {
     const map = new Map<
@@ -75,42 +128,31 @@ export function CartDrawer({
     group.itemIds.forEach((id) => removeFromCart(id));
   };
 
-  // Handle quantity change for a group
   const handleQuantityChange = (group: (typeof groupedItems)[0], delta: number) => {
     const firstId = group.itemIds[0];
     if (delta > 0) {
-      // Increment the first item's quantity
       updateQuantity(firstId, 1);
+    } else if (group.quantity > 1) {
+      updateQuantity(firstId, -1);
     } else {
-      // Decrement: if total quantity > 1, decrease first item; otherwise remove it
-      if (group.quantity > 1) {
-        updateQuantity(firstId, -1);
-      } else {
-        // Remove the entire group (only one item left)
-        removeGroup(group);
-      }
+      removeGroup(group);
     }
   };
 
-  const CLOSE_DURATION = 380; // ms — must match the CSS transition duration
-
+  const CLOSE_DURATION = 380;
   const [prevIsOpen, setPrevIsOpen] = useState(isOpen);
   const [isVisible, setIsVisible] = useState(isOpen);
-  const pathname = usePathname();
   const prevPathnameRef = useRef(pathname);
 
   if (isOpen !== prevIsOpen) {
     setPrevIsOpen(isOpen);
-    if (isOpen) {
-      setIsVisible(true);
-    }
+    if (isOpen) setIsVisible(true);
   }
 
   useEffect(() => {
     if (!isOpen) {
       const isNavigation = prevPathnameRef.current !== pathname;
       prevPathnameRef.current = pathname;
-
       if (isNavigation) {
         setIsVisible(false);
       } else {
@@ -120,9 +162,117 @@ export function CartDrawer({
     }
   }, [isOpen, pathname]);
 
+  const isBelowMinOrder =
+    orderType === 'delivery' && minOrderAmount > 0 && totalPrice < minOrderAmount;
+  const remainingForMin = Math.max(0, minOrderAmount - totalPrice);
+  const normalizedPhone = normalizeWhatsappPhone(whatsappNumber);
+
+  const handleSendWhatsApp = () => {
+    setFormError(null);
+
+    if (items.length === 0) return;
+
+    if (orderType === 'delivery') {
+      if (isBelowMinOrder) {
+        setFormError(
+          isRTL
+            ? `الحد الأدنى لطلبات الديليفري هو ${formatCurrencyPrice(minOrderAmount, currencyLabel)}`
+            : `Minimum delivery order is ${formatCurrencyPrice(minOrderAmount, currencyLabel)}`
+        );
+        return;
+      }
+      if (!deliveryAddress.trim()) {
+        setFormError(
+          isRTL ? 'يرجى إدخال عنوان التوصيل' : 'Please enter your delivery address'
+        );
+        return;
+      }
+    }
+
+    if (!normalizedPhone) {
+      setFormError(
+        isRTL
+          ? 'رقم الواتساب غير متوفر لهذا المتجر حالياً'
+          : 'WhatsApp number is not configured for this store'
+      );
+      return;
+    }
+
+    const storeTitle = displayBusinessName || businessName;
+    const orderTypeLabel =
+      orderType === 'dine_in'
+        ? isRTL
+          ? `صالة${tableNumber.trim() ? ` (ترابيزة ${tableNumber.trim()})` : ''}`
+          : `Dine-in${tableNumber.trim() ? ` (Table ${tableNumber.trim()})` : ''}`
+        : orderType === 'takeaway'
+          ? isRTL
+            ? 'تيك أواي'
+            : 'Takeaway'
+          : isRTL
+            ? 'ديليفري'
+            : 'Delivery';
+
+    const itemLines = groupedItems.map((g) => {
+      const opts = Object.entries(g.selections)
+        .map(([k, v]) => `${k}: ${v}`)
+        .join('، ');
+      const lineTotal = formatCurrencyPrice(g.unitPrice * g.quantity, currencyLabel);
+      return `• ${g.quantity}× ${g.product.name}${opts ? ` (${opts})` : ''} — ${lineTotal}`;
+    });
+
+    const msgLines = [
+      isRTL ? `*طلب جديد — ${storeTitle}*` : `*New Order — ${storeTitle}*`,
+      currentBranch?.name ? `${isRTL ? 'الفرع' : 'Branch'}: ${currentBranch.name}` : '',
+      `${isRTL ? 'نوع الطلب' : 'Order Type'}: ${orderTypeLabel}`,
+      orderType === 'delivery' && deliveryAddress.trim()
+        ? `${isRTL ? 'العنوان' : 'Address'}: ${deliveryAddress.trim()}`
+        : '',
+      customerPhone.trim()
+        ? `${isRTL ? 'الموبايل' : 'Phone'}: ${customerPhone.trim()}`
+        : '',
+      '────────────────────',
+      ...itemLines,
+      '────────────────────',
+      `*${isRTL ? 'الإجمالي' : 'Total'}: ${formatCurrencyPrice(totalPrice, currencyLabel)}*`,
+      notes.trim() ? `${isRTL ? 'ملاحظات' : 'Notes'}: ${notes.trim()}` : '',
+    ]
+      .filter(Boolean)
+      .join('\n');
+
+    const totalItemsCount = items.reduce((sum, item) => sum + item.quantity, 0);
+
+    trackMenuEvent(tenantId || businessName, {
+      eventType: 'whatsapp_order_click',
+      businessName,
+      branchId: currentBranch?.id ?? undefined,
+      tableNumber: orderType === 'dine_in' ? tableNumber.trim() || undefined : undefined,
+      orderType,
+      orderTotal: totalPrice,
+      itemCount: totalItemsCount,
+    });
+
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(
+        new CustomEvent('mot7km:whatsapp-order-sent', {
+          detail: {
+            tableNumber: orderType === 'dine_in' ? tableNumber.trim() : undefined,
+            orderType,
+          },
+        })
+      );
+
+      const waUrl = `https://wa.me/${normalizedPhone}?text=${encodeURIComponent(msgLines)}`;
+      const opened = window.open(waUrl, '_blank', 'noopener,noreferrer');
+      if (!opened) {
+        window.location.href = waUrl;
+      }
+    }
+
+    onClose();
+  };
+
   return (
     <>
-      {/* Backdrop — stays visible until close animation finishes */}
       {isVisible && (
         <div
           className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 transition-opacity duration-300"
@@ -132,159 +282,276 @@ export function CartDrawer({
       )}
 
       {isVisible && (
-      <div
-        className={`fixed bottom-0 left-1/2 -translate-x-1/2 z-50 
-          w-full max-w-4xl
-          bg-[var(--color-background)] rounded-t-[2rem] 
-          shadow-[0_-20px_60px_rgba(0,0,0,0.15)] flex flex-col
-          transition-transform duration-[380ms] ease-[cubic-bezier(0.32,0.72,0,1)]
-          ${isOpen ? 'translate-y-0' : 'translate-y-full'}`}
-        style={{ maxHeight: '85vh' }}
-      >
-        {/* Header */}
-        <div className="p-3 sm:p-4 lg:p-6 border-b border-[var(--color-border)] flex flex-col items-center shrink-0">
-          <div className="w-12 h-1.5 bg-[var(--color-border-strong)] rounded-full mb-3 sm:mb-4 opacity-50" />
-          <div className="w-full flex items-center justify-between">
-            <h2 className="font-api font-bold text-lg sm:text-xl lg:text-2xl text-[var(--color-text-primary)] flex items-center gap-2">
-              <ShoppingBag size={20} className="text-[var(--color-primary)]" />
-              {t('cart.yourOrder')}
-            </h2>
-            <button
-              onClick={onClose}
-              className="p-2 rounded-full hover:bg-[var(--color-surface)] text-[var(--color-text-muted)] transition-colors cursor-pointer"
-            >
-              <X size={24} />
-            </button>
-          </div>
-        </div>
-
-        {/* Items List */}
-        <div className="flex-1 overflow-y-auto p-3 sm:p-4 lg:p-6 space-y-3 sm:space-y-4 lg:space-y-6">
-          {groupedItems.map((group) => {
-            const { product, selections, unitPrice, quantity, itemIds } = group;
-            const totalGroupPrice = unitPrice * quantity;
-
-            return (
-              <div
-                key={itemIds.join('-')}
-                className="relative flex gap-3 sm:gap-4 lg:gap-6 p-3 sm:p-4 lg:p-5 rounded-2xl glass-card border border-[var(--color-border)]/50 animate-fade-in-up"
+        <div
+          className={`fixed bottom-0 left-1/2 -translate-x-1/2 z-50 
+            w-full max-w-2xl
+            bg-(--color-background) rounded-t-4xl 
+            shadow-[0_-20px_60px_rgba(0,0,0,0.2)] flex flex-col
+            transition-transform duration-380 ease-[cubic-bezier(0.32,0.72,0,1)]
+            ${isOpen ? 'translate-y-0' : 'translate-y-full'}`}
+          style={{ maxHeight: '90dvh' }}
+        >
+          {/* Header */}
+          <div className="p-4 sm:p-5 border-b border-(--color-border) flex flex-col items-center shrink-0">
+            <div className="w-12 h-1.5 bg-(--color-border-strong) rounded-full mb-3 opacity-50" />
+            <div className="w-full flex items-center justify-between">
+              <h2 className="font-api font-bold text-lg sm:text-xl text-(--color-text-primary) flex items-center gap-2">
+                <ShoppingBag size={20} className="text-(--color-primary)" />
+                {t('cart.yourOrder')}
+              </h2>
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label={isRTL ? 'إغلاق' : 'Close'}
+                className="p-2 rounded-full hover:bg-(--color-surface) text-(--color-text-muted) transition-colors cursor-pointer"
               >
-                {/* Product image */}
-                <div className="relative w-16 h-16 sm:w-20 sm:h-20 lg:w-28 lg:h-28 shrink-0 rounded-xl overflow-hidden bg-[var(--color-card-light)]">
-                  <Image src={product.image} alt={product.name} fill className="object-cover" />
-                </div>
+                <X size={22} />
+              </button>
+            </div>
+          </div>
 
-                <div className="flex-1 flex flex-col justify-between min-w-0">
-                  <div>
-                    <h4 className="font-bold text-sm sm:text-base lg:text-lg text-[var(--color-text-primary)] truncate">
-                      {product.name}
-                    </h4>
+          {/* Scrollable Body: Items + WhatsApp Order Options */}
+          <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4">
+            {groupedItems.map((group) => {
+              const { product, selections, unitPrice, quantity, itemIds } = group;
+              const totalGroupPrice = unitPrice * quantity;
 
-                    {/* Selections */}
-                    {Object.keys(selections).length > 0 && (
-                      <div className="mt-1.5 grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-                        {Object.entries(selections).map(([key, val]) => (
-                          <div
-                            key={key}
-                            className="flex items-center gap-1 text-xs sm:text-sm bg-[var(--color-surface)]/50 px-2 py-1 rounded-full border border-[var(--color-border)]/40"
-                          >
-                            <span className="text-[var(--color-text-muted)]">{key}:</span>
-                            <span className="font-medium text-[var(--color-text-secondary)] truncate">
-                              {val}
-                            </span>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-
-                    {itemIds.length > 1 && (
-                      <div className="mt-1.5 text-[10px] sm:text-xs font-medium text-[var(--color-primary)] bg-[var(--color-primary)]/10 px-2 py-0.5 rounded-full inline-block">
-                        {itemIds.length} × combined
-                      </div>
+              return (
+                <div
+                  key={itemIds.join('-')}
+                  className="relative flex gap-3 p-3 rounded-2xl glass-card border border-(--color-border)/50"
+                >
+                  <div className="relative w-16 h-16 sm:w-20 sm:h-20 shrink-0 rounded-xl overflow-hidden bg-(--color-card-light)">
+                    {product.image && (
+                      <Image src={product.image} alt={product.name} fill className="object-cover" sizes="80px" />
                     )}
                   </div>
 
-                  <div className="flex items-center justify-between mt-3 flex-wrap gap-2">
-                    <span className="font-api font-bold text-sm sm:text-base lg:text-lg text-[var(--color-primary)]">
-                      ${totalGroupPrice.toFixed(2)}
-                    </span>
+                  <div className="flex-1 flex flex-col justify-between min-w-0">
+                    <div>
+                      <h4 className="font-bold text-sm sm:text-base text-(--color-text-primary) truncate">
+                        {product.name}
+                      </h4>
 
-                    {/* Quantity control - replaces static badge */}
-                    <div className="flex items-center gap-1 sm:gap-2">
-                      <div className="flex items-center bg-[var(--color-surface-subtle)] rounded-full border border-[var(--color-border)] p-0.5 shadow-sm">
+                      {Object.keys(selections).length > 0 && (
+                        <div className="mt-1 flex flex-wrap gap-1">
+                          {Object.entries(selections).map(([key, val]) => (
+                            <span
+                              key={key}
+                              className="inline-flex items-center gap-1 text-[11px] bg-(--color-surface)/70 px-2 py-0.5 rounded-full border border-(--color-border)/50 text-(--color-text-secondary)"
+                            >
+                              {key}: {val}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="flex items-center justify-between mt-2 gap-2">
+                      <span className="font-api font-bold text-sm sm:text-base text-(--color-primary)">
+                        {formatCurrencyPrice(totalGroupPrice, currencyLabel)}
+                      </span>
+
+                      <div className="flex items-center bg-(--color-surface-subtle) rounded-full border border-(--color-border) p-0.5">
                         <button
+                          type="button"
                           onClick={() => handleQuantityChange(group, -1)}
-                          className="w-8 h-8 sm:w-9 sm:h-9 flex items-center justify-center rounded-full 
-                            hover:bg-[var(--color-surface)] active:scale-90 
-                            text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]
-                            transition-all duration-200 cursor-pointer
-                            disabled:opacity-40 disabled:cursor-not-allowed"
+                          className="w-7 h-7 flex items-center justify-center rounded-full hover:bg-(--color-surface) text-(--color-text-muted) hover:text-(--color-text-primary) cursor-pointer"
                           aria-label={t('cart.decreaseQuantity')}
-                          disabled={quantity <= 1}
                         >
-                          <Minus size={16} />
+                          <Minus size={14} />
                         </button>
-                        <span className="font-bold text-sm sm:text-base min-w-[1.75rem] sm:min-w-[2rem] text-center text-[var(--color-text-primary)] select-none">
+                        <span className="font-bold text-xs sm:text-sm min-w-6 text-center text-(--color-text-primary) select-none">
                           {quantity}
                         </span>
                         <button
+                          type="button"
                           onClick={() => handleQuantityChange(group, 1)}
-                          className="w-8 h-8 sm:w-9 sm:h-9 flex items-center justify-center rounded-full 
-                            hover:bg-[var(--color-surface)] active:scale-90 
-                            text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]
-                            transition-all duration-200 cursor-pointer"
+                          className="w-7 h-7 flex items-center justify-center rounded-full hover:bg-(--color-surface) text-(--color-text-muted) hover:text-(--color-text-primary) cursor-pointer"
                           aria-label={t('cart.increaseQuantity')}
                         >
-                          <Plus size={16} />
+                          <Plus size={14} />
                         </button>
                       </div>
                     </div>
                   </div>
+
+                  <button
+                    type="button"
+                    onClick={() => removeGroup(group)}
+                    aria-label={isRTL ? 'حذف' : 'Remove'}
+                    className="self-start p-1.5 text-(--color-danger)/70 hover:text-white hover:bg-(--color-danger) rounded-full transition-colors cursor-pointer"
+                  >
+                    <Trash2 size={16} />
+                  </button>
+                </div>
+              );
+            })}
+
+            {groupedItems.length === 0 ? (
+              <div className="text-center py-10 text-(--color-text-muted)">
+                <ShoppingBag size={44} className="mx-auto opacity-30 mb-2" />
+                <p className="text-sm">{t('cart.empty')}</p>
+              </div>
+            ) : (
+              /* WhatsApp Order Details Form */
+              <div className="rounded-2xl border border-(--color-border) bg-(--color-surface) p-4 space-y-4">
+                <div>
+                  <label className="block text-xs font-bold text-(--color-text-secondary) mb-2">
+                    {isRTL ? 'طريقة الاستلام' : 'Order Type'}
+                  </label>
+                  <div className="grid grid-cols-3 gap-2">
+                    {[
+                      { id: 'dine_in' as const, label: isRTL ? 'صالة' : 'Dine-in', icon: Utensils },
+                      { id: 'takeaway' as const, label: isRTL ? 'تيك أواي' : 'Takeaway', icon: PackageCheck },
+                      { id: 'delivery' as const, label: isRTL ? 'ديليفري' : 'Delivery', icon: Bike },
+                    ].map((opt) => {
+                      const Icon = opt.icon;
+                      const active = orderType === opt.id;
+                      return (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => {
+                            setOrderType(opt.id);
+                            setFormError(null);
+                          }}
+                          className={`flex flex-col sm:flex-row items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl border text-xs font-bold transition-all cursor-pointer ${
+                            active
+                              ? 'bg-(--color-primary) text-(--color-on-primary) border-(--color-primary) shadow-sm'
+                              : 'bg-(--color-surface-subtle) text-(--color-text-secondary) border-(--color-border) hover:border-(--color-primary)/40'
+                          }`}
+                        >
+                          <Icon size={14} />
+                          <span>{opt.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
 
-                <button
-                  onClick={() => removeGroup(group)}
-                  className="group self-start p-2 text-[var(--color-danger)]/70 hover:text-white hover:bg-[var(--color-danger)] rounded-full transition-all duration-200 cursor-pointer active:scale-90 hover:rotate-6"
-                >
-                  <Trash2 size={18} className="transition-transform duration-200 group-hover:scale-110" />
-                </button>
-              </div>
-            );
-          })}
+                {orderType === 'dine_in' && (
+                  <div>
+                    <label className="block text-xs font-semibold text-(--color-text-secondary) mb-1">
+                      {isRTL ? 'رقم الترابيزة' : 'Table Number'}
+                    </label>
+                    <input
+                      type="text"
+                      value={tableNumber}
+                      onChange={(e) => setTableNumberOverride(e.target.value)}
+                      placeholder={isRTL ? 'مثال: 7' : 'e.g. 7'}
+                      className="w-full rounded-xl border border-(--color-border) bg-(--color-surface-subtle) px-3 py-2 text-sm text-(--color-text-primary) focus:border-(--color-primary) focus:outline-none"
+                    />
+                  </div>
+                )}
 
-          {groupedItems.length === 0 && (
-            <div className="text-center py-10 text-[var(--color-text-muted)]">
-              <ShoppingBag size={48} className="mx-auto opacity-30 mb-2" />
-              <p className="text-sm">{t('cart.empty')}</p>
+                {orderType === 'takeaway' && currentBranch?.name && (
+                  <p className="text-xs text-(--color-text-secondary) bg-(--color-surface-subtle) px-3 py-2 rounded-xl">
+                    {isRTL
+                      ? `الاستلام من فرع: ${currentBranch.name}`
+                      : `Pickup from branch: ${currentBranch.name}`}
+                  </p>
+                )}
+
+                {orderType === 'delivery' && (
+                  <div className="space-y-3">
+                    {isBelowMinOrder && (
+                      <div className="flex items-start gap-2 rounded-xl border border-amber-500/35 bg-amber-500/10 p-3 text-xs text-amber-700 dark:text-amber-300">
+                        <AlertCircle size={15} className="shrink-0 mt-0.5 text-amber-500" />
+                        <span>
+                          {isRTL
+                            ? `الحد الأدنى للديليفري ${formatCurrencyPrice(minOrderAmount, currencyLabel)} — متبقي ${formatCurrencyPrice(remainingForMin, currencyLabel)}`
+                            : `Minimum delivery order is ${formatCurrencyPrice(minOrderAmount, currencyLabel)} — add ${formatCurrencyPrice(remainingForMin, currencyLabel)} more`}
+                        </span>
+                      </div>
+                    )}
+
+                    <div>
+                      <label className="block text-xs font-semibold text-(--color-text-secondary) mb-1">
+                        {isRTL ? 'عنوان التوصيل *' : 'Delivery Address *'}
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={deliveryAddress}
+                        onChange={(e) => setDeliveryAddress(e.target.value)}
+                        placeholder={
+                          isRTL ? 'الشارع، رقم العمارة، الدور، الشقة...' : 'Street, building, floor, apartment...'
+                        }
+                        className="w-full rounded-xl border border-(--color-border) bg-(--color-surface-subtle) px-3 py-2 text-sm text-(--color-text-primary) focus:border-(--color-primary) focus:outline-none"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-semibold text-(--color-text-secondary) mb-1">
+                        {isRTL ? 'رقم الموبايل (اختياري)' : 'Contact Phone (optional)'}
+                      </label>
+                      <input
+                        type="tel"
+                        dir="ltr"
+                        value={customerPhone}
+                        onChange={(e) => setCustomerPhone(e.target.value)}
+                        placeholder="01012345678"
+                        className="w-full rounded-xl border border-(--color-border) bg-(--color-surface-subtle) px-3 py-2 text-sm text-(--color-text-primary) focus:border-(--color-primary) focus:outline-none"
+                      />
+                    </div>
+                  </div>
+                )}
+
+                <div>
+                  <label className="block text-xs font-semibold text-(--color-text-secondary) mb-1">
+                    {isRTL ? 'ملاحظات إضافية (اختياري)' : 'Order Notes (optional)'}
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={notes}
+                    onChange={(e) => setNotes(e.target.value)}
+                    placeholder={isRTL ? 'مثال: بدون سكر، صوص جانبي...' : 'e.g. No sugar, extra sauce on side...'}
+                    className="w-full rounded-xl border border-(--color-border) bg-(--color-surface-subtle) px-3 py-2 text-sm text-(--color-text-primary) focus:border-(--color-primary) focus:outline-none"
+                  />
+                </div>
+
+                {formError && (
+                  <p className="text-xs font-semibold text-(--color-danger)">{formError}</p>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* Footer */}
+          {groupedItems.length > 0 && (
+            <div className="p-4 sm:p-5 border-t border-(--color-border) bg-(--color-surface) shrink-0 rounded-t-3xl shadow-[0_-10px_40px_rgba(0,0,0,0.05)] space-y-2.5">
+              <div className="flex items-center justify-between">
+                <span className="text-(--color-text-secondary) font-medium text-sm">
+                  {t('cart.grandTotal')}
+                </span>
+                <span className="font-api font-bold text-xl sm:text-2xl text-(--color-text-primary)">
+                  {formatCurrencyPrice(totalPrice, currencyLabel)}
+                </span>
+              </div>
+
+              <button
+                type="button"
+                onClick={handleSendWhatsApp}
+                disabled={isBelowMinOrder}
+                className="w-full py-3.5 rounded-xl bg-[#25D366] hover:bg-[#1EBE5D] text-white font-bold text-sm sm:text-base shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                <WhatsAppIcon size={18} color="#FFFFFF" />
+                <span>
+                  {isRTL ? 'إرسال الطلب عبر واتساب' : 'Send Order via WhatsApp'}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={clearCart}
+                className="w-full py-2 rounded-xl bg-(--color-danger)/10 text-(--color-danger) font-bold text-xs hover:bg-(--color-danger)/20 transition-all cursor-pointer"
+              >
+                {t('cart.clearCart')}
+              </button>
             </div>
           )}
         </div>
-
-        {/* Footer */}
-        <div className="p-4 sm:p-5 lg:p-6 border-t border-[var(--color-border)] bg-[var(--color-surface)] shrink-0 rounded-t-3xl shadow-[0_-10px_40px_rgba(0,0,0,0.05)]">
-          <div className="flex items-center justify-between mb-4">
-            <span className="text-[var(--color-text-secondary)] font-medium text-sm sm:text-base">
-              {t('cart.grandTotal')}
-            </span>
-            <span className="font-api font-bold text-xl sm:text-2xl lg:text-3xl text-[var(--color-text-primary)]">
-              ${totalPrice.toFixed(2)}
-            </span>
-          </div>
-
-          <div className="flex flex-col gap-3">
-            <button className="w-full py-3.5 sm:py-4 lg:py-5 rounded-xl bg-gradient-to-r from-[var(--color-primary)] to-[var(--color-accent)] text-[var(--color-on-primary)] font-bold text-base sm:text-lg lg:text-xl shadow-[var(--shadow-card)] hover:shadow-[var(--shadow-card-hover)] transition-all hover:scale-[1.01] active:scale-[0.99] cursor-pointer">
-              {t('cart.checkout')}
-            </button>
-
-            <button
-              onClick={clearCart}
-              className="w-full py-2.5 sm:py-3 lg:py-4 rounded-xl bg-[var(--color-danger)]/10 text-[var(--color-danger)] font-bold text-sm hover:bg-[var(--color-danger)]/20 transition-all active:scale-[0.99] cursor-pointer"
-            >
-              {t('cart.clearCart')}
-            </button>
-          </div>
-        </div>
-      </div>
       )}
     </>
   );

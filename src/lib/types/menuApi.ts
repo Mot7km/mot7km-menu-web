@@ -86,7 +86,17 @@ export interface ApiOpenClosedTime {
   isClosed?: boolean;
 }
 
+export type BrandingFooterMode = 'promo_banner' | 'minimal_footer' | 'none';
+
+export interface ApiBrandingFooter {
+  mode: BrandingFooterMode;
+  referralUrl?: string | null;
+  text?: string | null;
+  ctaText?: string | null;
+}
+
 export interface ApiStoreHeader {
+  tenantId?: string | number | null;
   businessName?: string | null;
   displayBusinessName?: string | null;
   logo?: string | null;
@@ -113,6 +123,14 @@ export interface ApiStoreHeader {
   isCurrentlyOpen?: boolean;
   isTemporarilyClosed?: boolean;
   branches?: ApiBranch[] | null;
+  brandingFooter?: ApiBrandingFooter | null;
+  whatsappOrderingEnabled?: boolean | null;
+  whatsapp?: string | null;
+  whatsappNumber?: string | null;
+  minOrderAmount?: number | null;
+  googleMapsReviewUrl?: string | null;
+  currency?: string | null;
+  currencySymbol?: string | null;
 }
 
 export interface ApiAddressDetails {
@@ -135,6 +153,16 @@ export interface ApiBranch {
   phoneNumber?: string | null;
 }
 
+export interface ApiSliderLinkedItem {
+  type?: 'product' | 'category' | string;
+  id?: number | string | null;
+  productId?: number | string | null;
+  categoryId?: number | string | null;
+  categoryName?: string | null;
+  label?: string | null;
+  url?: string | null;
+}
+
 export interface ApiSliderItem {
   id?: number;
   name?: string | null;
@@ -146,11 +174,16 @@ export interface ApiSliderItem {
   desc?: string | null;
   badge?: string | null;
   badgeAr?: string | null;
+  badgeText?: string | null;
   gradient?: string | null;
   bgColor?: string | null;
   imageUrl?: string | null;
   image?: string | null;
   menuId?: number;
+  linkedItem?: ApiSliderLinkedItem | number | string | null;
+  linkedProductId?: number | string | null;
+  linkedCategoryId?: number | string | null;
+  linkedCategoryName?: string | null;
 }
 
 export interface ApiSlidersResponse {
@@ -181,6 +214,7 @@ export interface ApiProduct {
   ingredients?: string[];
   badgesId?: unknown[];
   customizationOptions?: ApiCustomizationOption[];
+  customizations?: Array<{ id: number | string; name: string; price?: number; extraPrice?: number }>;
   reviews?: ApiReview[];
   isAvailable?: boolean;
 }
@@ -262,11 +296,19 @@ export interface ApiProductDetails extends Omit<ApiProduct, 'ingredients'> {
 }
 
 export interface ApiBusinessInfo {
+  tenantId?: string | number | null;
+  id?: string | number | null;
   businessName: string;
   displayBusinessName?: string | null;
   businessDescription?: string | null;
   businessIdentity?: ApiBusinessIdentity | null;
   header?: ApiStoreHeader | null;
+  brandingFooter?: ApiBrandingFooter | null;
+  whatsappOrderingEnabled?: boolean | null;
+  whatsapp?: string | null;
+  whatsappNumber?: string | null;
+  minOrderAmount?: number | null;
+  googleMapsReviewUrl?: string | null;
   address?: ApiAddressDetails | null;
   branches?: ApiBranch[] | null;
   workingHours?: ApiWorkingHoursObject | null;
@@ -302,11 +344,14 @@ export interface ApiPaginatedBusinessInfos {
 }
 
 export interface ApiBusinessMenu {
+  tenantId?: string | number | null;
+  id?: string | number | null;
   businessName: string;
   displayBusinessName?: string | null;
   businessDescription?: string | null;
   businessIdentity?: ApiBusinessIdentity | null;
   header?: ApiStoreHeader | null;
+  brandingFooter?: ApiBrandingFooter | null;
   sliders?: ApiSlidersResponse | null;
   categories?: ApiCategory[] | null;
 }
@@ -316,6 +361,7 @@ export interface ApiBusinessMenu {
  * Not a direct API response shape.
  */
 export interface StoreData {
+  tenantId?: string | number | null;
   businessName: string;
   menuId: number;
   identity: ApiBusinessIdentity;
@@ -329,11 +375,13 @@ export interface StoreData {
  * Complete normalized store data contract shared between SSR API fetchers and client store context.
  */
 export interface CompleteStoreData {
+  tenantId?: string | null;
   businessName: string;
   displayBusinessName: string;
   menuId: number;
   identity: ApiBusinessIdentity | null;
   header: ApiStoreHeader | null;
+  brandingFooter?: ApiBrandingFooter | null;
   sliders: ApiSliderItem[] | null;
   sliderHeader: string | null;
   categories: ApiCategory[] | null;

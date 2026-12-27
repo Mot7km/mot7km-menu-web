@@ -38,23 +38,23 @@ export default function ReviewForm({
     <form
       onSubmit={handleSubmit}
       className="group flex flex-col gap-4 p-4 sm:p-5 w-full
-        bg-[var(--color-surface)]
-        border border-[var(--color-border)]
+        bg-(--color-surface)
+        border border-(--color-border)
         rounded-xl
         transition-all duration-300 ease-out
-        hover:border-[var(--color-primary)]/40"
+        hover:border-(--color-primary)/40"
       style={{ boxShadow: 'var(--shadow-xs)' }}
       onMouseEnter={(e) => { e.currentTarget.style.boxShadow = 'var(--shadow-md)'; }}
       onMouseLeave={(e) => { e.currentTarget.style.boxShadow = 'var(--shadow-xs)'; }}
     >
-      <h3 className="font-api font-bold text-lg text-[var(--color-text-primary)]">
+      <h3 className="font-api font-bold text-lg text-(--color-text-primary)">
         {t('review.writeReview')}
       </h3>
 
       {/* Name field */}
       <div className="flex flex-col gap-1.5">
-        <label htmlFor="reviewer-name" className="text-sm font-medium text-[var(--color-text-secondary)]">
-          {t('review.name')} <span className="text-[var(--color-text-muted)]">({t('review.optional')})</span>
+        <label htmlFor="reviewer-name" className="text-sm font-medium text-(--color-text-secondary)">
+          {t('review.name')} <span className="text-(--color-text-muted)">({t('review.optional')})</span>
         </label>
         <input
           id="reviewer-name"
@@ -63,19 +63,19 @@ export default function ReviewForm({
           onChange={(e) => setReviewer(e.target.value)}
           placeholder={t('review.namePlaceholder')}
           className="w-full px-4 py-2.5 rounded-lg
-            bg-[var(--color-surface-subtle)]
-            border border-[var(--color-border)]
-            text-[var(--color-text-primary)]
-            placeholder:text-[var(--color-text-muted)]/70
-            focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/40
+            bg-(--color-surface-subtle)
+            border border-(--color-border)
+            text-(--color-text-primary)
+            placeholder:text-(--color-text-muted)/70
+            focus:outline-none focus:ring-2 focus:ring-(--color-primary)/40
             transition-all duration-200"
         />
       </div>
 
       {/* Rating stars */}
       <div className="flex flex-col gap-1.5">
-        <label className="text-sm font-medium text-[var(--color-text-secondary)]">
-          {t('review.rating')} <span className="text-[var(--color-danger)]">*</span>
+        <label className="text-sm font-medium text-(--color-text-secondary)">
+          {t('review.rating')} <span className="text-(--color-danger)">*</span>
         </label>
         <div className="flex items-center gap-1">
           {[1, 2, 3, 4, 5].map((star) => {
@@ -94,15 +94,15 @@ export default function ReviewForm({
                   size={28}
                   className={`transition-colors duration-200 ${
                     isFilled
-                      ? 'fill-[var(--color-warning)] text-[var(--color-warning)]'
-                      : 'fill-transparent text-[var(--color-border)]'
+                      ? 'fill-(--color-warning) text-(--color-warning)'
+                      : 'fill-transparent text-(--color-border)'
                   }`}
                   strokeWidth={1.5}
                 />
               </button>
             );
           })}
-          <span className="ml-2 text-sm font-medium text-[var(--color-text-muted)]">
+          <span className="ml-2 text-sm font-medium text-(--color-text-muted)">
             {rating > 0 ? `${rating} / 5` : ''}
           </span>
         </div>
@@ -110,8 +110,8 @@ export default function ReviewForm({
 
       {/* Comment textarea */}
       <div className="flex flex-col gap-1.5">
-        <label htmlFor="review-comment" className="text-sm font-medium text-[var(--color-text-secondary)]">
-          {t('review.comment')} <span className="text-[var(--color-danger)]">*</span>
+        <label htmlFor="review-comment" className="text-sm font-medium text-(--color-text-secondary)">
+          {t('review.comment')} <span className="text-(--color-danger)">*</span>
         </label>
         <textarea
           id="review-comment"
@@ -120,18 +120,18 @@ export default function ReviewForm({
           placeholder={t('review.commentPlaceholder')}
           rows={4}
           className="w-full px-4 py-2.5 rounded-lg
-            bg-[var(--color-surface-subtle)]
-            border border-[var(--color-border)]
-            text-[var(--color-text-primary)]
-            placeholder:text-[var(--color-text-muted)]/70
-            focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/40
-            resize-y min-h-[100px]
+            bg-(--color-surface-subtle)
+            border border-(--color-border)
+            text-(--color-text-primary)
+            placeholder:text-(--color-text-muted)/70
+            focus:outline-none focus:ring-2 focus:ring-(--color-primary)/40
+            resize-y min-h-25
             transition-all duration-200"
         />
-        <div className="flex justify-between text-xs text-[var(--color-text-muted)]">
+        <div className="flex justify-between text-xs text-(--color-text-muted)">
           <span>{comment.length} / 500</span>
           {comment.length > 0 && comment.length < 3 && (
-            <span className="text-[var(--color-danger)]">{t('review.tooShort')}</span>
+            <span className="text-(--color-danger)">{t('review.tooShort')}</span>
           )}
         </div>
       </div>
@@ -141,10 +141,10 @@ export default function ReviewForm({
         type="submit"
         disabled={!isFormValid || isLoading}
         className="mt-2 w-full py-3 rounded-xl
-          bg-gradient-to-r from-[var(--color-primary)] to-[var(--color-accent)]
-          text-[var(--color-text-on-primary)] font-bold text-base
-          shadow-[var(--shadow-glow)]
-          hover:shadow-[var(--shadow-glow-strong)]
+          bg-linear-to-r from-(--color-primary) to-(--color-accent)
+          text-(--color-text-on-primary) font-bold text-base
+          shadow-(--shadow-glow)
+          hover:shadow-(--shadow-glow-strong)
           hover:scale-[1.01] active:scale-[0.99]
           transition-all duration-200
           disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100"

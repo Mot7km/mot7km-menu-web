@@ -3,7 +3,6 @@
 import { ThemeProvider } from 'next-themes';
 import { ReactNode, useEffect } from 'react';
 import { applyThemePalette, THEME_STORAGE_KEY } from '@/config/theme';
-import { CartOverlay } from '@/components/cart/CartOverlay';
 import { LocaleTransitionProvider } from '@/context/LocaleTransitionContext';
 import { StoreProvider as ReduxStoreProvider } from '@/store/StoreProvider';
 
@@ -23,11 +22,16 @@ function ThemePaletteInitializer() {
 export function Providers({ children }: ProvidersProps) {
   return (
     <ReduxStoreProvider>
-      <ThemeProvider attribute="class" defaultTheme="system" enableSystem storageKey={THEME_STORAGE_KEY}>
+      <ThemeProvider
+        attribute="class"
+        defaultTheme="system"
+        enableSystem
+        disableTransitionOnChange
+        storageKey={THEME_STORAGE_KEY}
+      >
         <ThemePaletteInitializer />
         <LocaleTransitionProvider>
           {children}
-          <CartOverlay />
         </LocaleTransitionProvider>
       </ThemeProvider>
     </ReduxStoreProvider>

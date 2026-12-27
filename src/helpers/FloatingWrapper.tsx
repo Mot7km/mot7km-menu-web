@@ -377,7 +377,7 @@ export function FloatingWrapper({
     <FloatingContext.Provider value={contextValue}>
       <div
         ref={containerRef}
-        className={`fixed z-[60] select-none touch-none ${isVisible ? 'pointer-events-auto' : 'pointer-events-none'}`}
+        className={`fixed z-60 select-none touch-none ${isVisible ? 'pointer-events-auto' : 'pointer-events-none'}`}
         style={{
           left: position.x,
           top: position.y,

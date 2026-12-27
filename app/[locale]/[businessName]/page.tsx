@@ -19,28 +19,31 @@ export async function generateMetadata({ params }: BusinessMenuPageProps): Promi
   try {
     const store = await webMenuApi.getCompleteStoreData(decodedBusinessName);
     const brandName = store.displayBusinessName || store.businessName || decodedBusinessName;
+    const isWhiteLabel = store.brandingFooter?.mode === 'none';
     const description =
       store.header?.slogan ||
       store.identity?.businessDescription ||
       store.identity?.slogan ||
-      `${brandName} digital menu`;
+      (locale === 'ar' ? `منيو ${brandName} الرقمي` : `${brandName} digital menu`);
     const coverImage = store.header?.coverUrl || store.header?.backGroundImage;
     const logoUrl = store.header?.logo || store.header?.logoUrl || store.identity?.logo;
+    const ogImage = coverImage || logoUrl || '/assets/logo/mot7km_logo%20(2).png';
     const iconUrl = logoUrl
       ? `/api/tenant-icon?businessName=${encodeURIComponent(decodedBusinessName)}`
       : '/default-icon.png';
+    const canonicalUrl = `${siteUrl}/${locale}/${encodeURIComponent(decodedBusinessName)}`;
 
     return {
-      title: brandName,
+      title: isWhiteLabel ? { absolute: brandName } : brandName,
       description,
       applicationName: brandName,
-      keywords: [brandName, 'digital menu', 'restaurant menu', 'QR menu'],
+      keywords: [brandName, 'digital menu', 'restaurant menu', 'QR menu', 'منيو رقمي'],
       icons: [
         { url: iconUrl, rel: 'icon' },
         { url: iconUrl, rel: 'apple-touch-icon' },
       ],
       alternates: {
-        canonical: `${siteUrl}/${locale}/${encodeURIComponent(decodedBusinessName)}`,
+        canonical: canonicalUrl,
         languages: {
           en: `${siteUrl}/en/${encodeURIComponent(decodedBusinessName)}`,
           ar: `${siteUrl}/ar/${encodeURIComponent(decodedBusinessName)}`,
@@ -50,15 +53,17 @@ export async function generateMetadata({ params }: BusinessMenuPageProps): Promi
       openGraph: {
         title: brandName,
         description,
+        url: canonicalUrl,
         siteName: brandName,
+        locale: locale === 'ar' ? 'ar_EG' : 'en_US',
         type: 'website',
-        images: coverImage ? [{ url: coverImage }] : undefined,
+        images: ogImage ? [{ url: ogImage, alt: brandName }] : undefined,
       },
       twitter: {
-        card: coverImage ? 'summary_large_image' : 'summary',
+        card: ogImage ? 'summary_large_image' : 'summary',
         title: brandName,
         description,
-        images: coverImage ? [coverImage] : undefined,
+        images: ogImage ? [ogImage] : undefined,
       },
     };
   } catch {

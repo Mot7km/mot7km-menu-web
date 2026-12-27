@@ -3,6 +3,7 @@ import { usePathname } from 'next/navigation';
 import { skipToken } from '@reduxjs/toolkit/query';
 import {
   useGetBusinessInfoQuery,
+  useGetMenuHeaderQuery,
   useGetSlidersQuery,
   useGetCategoriesQuery,
   useGetProductsQuery,
@@ -11,9 +12,19 @@ import {
 import { applyThemePalette } from '@/config/theme';
 import { loadGoogleFont } from '@/helpers/fontLoader';
 import { i18n, type Locale } from '@/config/i18n';
-import type { ApiBusinessIdentity, ApiCategory, ApiProduct, ApiSliderItem, ApiStoreHeader } from '@/lib/types/menuApi';
+import { extractBusinessNameFromPath } from '@/hooks/useLocale';
+import { useUrlSearchParam } from '@/hooks/useClientSnapshot';
+import type {
+  ApiBrandingFooter,
+  ApiBranch,
+  ApiBusinessIdentity,
+  ApiCategory,
+  ApiProduct,
+  ApiSliderItem,
+  ApiStoreHeader,
+} from '@/lib/types/menuApi';
 import type { StoreInfo, WorkingHours } from '@/data/storeInfo';
-import type { Product } from '@/data/menu';
+import type { CustomizationOption, Product } from '@/data/menu';
 import type { PromoCardData } from '@/data/menupromo';
 import { formatSocialUrl } from '@/components/icons';
 
@@ -63,7 +74,6 @@ export function parseWorkingHours(raw: unknown, fallback?: unknown): WorkingHour
     const rawOpen = String(item.openTime ?? item.open ?? '').trim();
     const rawClose = String(item.closeTime ?? item.close ?? '').trim();
 
-    // Normalize HH:mm:ss -> HH:mm
     const open = rawOpen.split(':').slice(0, 2).join(':');
     const close = rawClose.split(':').slice(0, 2).join(':');
 
@@ -135,14 +145,58 @@ export function parseWorkingHours(raw: unknown, fallback?: unknown): WorkingHour
   return tryParse(fallback);
 }
 
+/**
+ * Normalizes both `customizationOptions` and simplified `customizations` arrays
+ * into the unified CustomizationOption[] schema.
+ */
+export function normalizeProductCustomizations(
+  customizationOptions?: ApiProduct['customizationOptions'],
+  customizations?: ApiProduct['customizations']
+): CustomizationOption[] {
+  if (Array.isArray(customizationOptions) && customizationOptions.length > 0) {
+    return customizationOptions.map((opt) => ({
+      name: opt.name,
+      defaultChoice: opt.defaultChoice,
+      choices: (opt.choices || []).map((c) => ({
+        label: c.label,
+        extraPrice: Number(c.extraPrice ?? 0) || 0,
+      })),
+    }));
+  }
+
+  if (Array.isArray(customizations) && customizations.length > 0) {
+    return customizations.map((item) => ({
+      name: item.name,
+      defaultChoice: 'No',
+      choices: [
+        { label: 'No', extraPrice: 0 },
+        { label: 'Yes', extraPrice: Number(item.price ?? item.extraPrice ?? 0) || 0 },
+      ],
+    }));
+  }
+
+  return [];
+}
+
 export interface StoreState {
   loading: boolean;
   storeNotFound: boolean;
+  tenantId: string;
   businessName: string;
   displayBusinessName: string;
   menuId: number;
   identity: ApiBusinessIdentity | null;
   header: ApiStoreHeader | null;
+  brandingFooter: ApiBrandingFooter | null;
+  whatsappOrderingEnabled: boolean;
+  whatsappNumber: string;
+  minOrderAmount: number;
+  googleMapsReviewUrl: string | null;
+  currencyLabel: string;
+  branches: ApiBranch[];
+  activeBranchId: number | string | null;
+  setActiveBranchId: (id: number | string | null) => void;
+  currentBranch: ApiBranch | null;
   sliders: ApiSliderItem[];
   sliderHeader: string | null;
   categories: ApiCategory[];
@@ -163,70 +217,161 @@ export function useStoreStateCalculation(initialData?: CompleteStoreData | null)
     ? (segments[0] as Locale)
     : i18n.defaultLocale;
 
-  const requestedBusinessName = useMemo(() => {
-    const businessSegment =
-      segments[0] && (segments[0] === 'en' || segments[0] === 'ar') && segments[1]
-        ? segments[1]
-        : undefined;
-
-    return businessSegment ? decodeURIComponent(businessSegment) : undefined;
-  }, [segments]);
+  const requestedBusinessName = useMemo(() => extractBusinessNameFromPath(pathname), [pathname]);
 
   const hasInitialData = Boolean(
     initialData && (initialData.categories?.length || initialData.products?.length || initialData.header)
   );
 
   const [forceFetch, setForceFetch] = useState(false);
+  const [userSelectedBranchId, setUserSelectedBranchId] = useState<number | string | null>(null);
+  const urlBranchId = useUrlSearchParam('branchId');
+
   const shouldSkip = hasInitialData && !forceFetch;
 
   const queryArg = requestedBusinessName || skipToken;
   const infoQuery = useGetBusinessInfoQuery(queryArg, { skip: shouldSkip });
-  const slidersQuery = useGetSlidersQuery(queryArg, { skip: shouldSkip });
   const categoriesQuery = useGetCategoriesQuery(queryArg, { skip: shouldSkip });
   const productsQuery = useGetProductsQuery(
     requestedBusinessName ? { businessName: requestedBusinessName } : skipToken,
     { skip: shouldSkip }
   );
 
-  const loading = !hasInitialData && (infoQuery.isLoading || slidersQuery.isLoading || categoriesQuery.isLoading || productsQuery.isLoading);
-  const isFetching = !shouldSkip && (infoQuery.isFetching || slidersQuery.isFetching || categoriesQuery.isFetching || productsQuery.isFetching);
-
   const infoData = infoQuery.data;
-  const slidersData = slidersQuery.data;
-  const categoriesData = categoriesQuery.data;
-  const productsData = productsQuery.data;
+  const rawTenantId =
+    infoData?.tenantId ??
+    infoData?.id ??
+    infoData?.header?.tenantId ??
+    initialData?.tenantId ??
+    initialData?.header?.tenantId ??
+    initialData?.identity?.id ??
+    null;
 
   const businessName = infoData?.businessName || initialData?.businessName || requestedBusinessName || '';
-  const displayBusinessName = infoData?.displayBusinessName || initialData?.displayBusinessName || businessName;
-  const identity = infoData?.businessIdentity || initialData?.identity || null;
+  const tenantId = rawTenantId ? String(rawTenantId) : businessName;
+
+  const hasInitialBrandingFooter = Boolean(
+    initialData?.brandingFooter || initialData?.header?.brandingFooter || infoData?.brandingFooter || infoData?.header?.brandingFooter
+  );
+
+  // Fetch /api/menu/header/{tenantId} only if extended fields weren't already embedded in initial SSR data
+  const headerQuery = useGetMenuHeaderQuery(
+    rawTenantId && !hasInitialBrandingFooter ? String(rawTenantId) : skipToken
+  );
 
   const header = useMemo<ApiStoreHeader | null>(() => {
     const rawHeader = infoData?.header || initialData?.header;
+    const fetchedHeader = headerQuery.data;
     const rawDesc = infoData?.businessDescription || initialData?.identity?.businessDescription;
-    if (!rawHeader && !rawDesc && !infoData) return null;
+    if (!rawHeader && !fetchedHeader && !rawDesc && !infoData) return null;
 
     return {
       businessName: rawHeader?.businessName || infoData?.businessName || initialData?.businessName || null,
       displayBusinessName: rawHeader?.displayBusinessName || infoData?.displayBusinessName || initialData?.displayBusinessName || null,
       ...rawHeader,
+      ...fetchedHeader,
+      tenantId: fetchedHeader?.tenantId ?? rawHeader?.tenantId ?? rawTenantId,
+      brandingFooter:
+        fetchedHeader?.brandingFooter ??
+        rawHeader?.brandingFooter ??
+        infoData?.brandingFooter ??
+        initialData?.brandingFooter ??
+        null,
+      whatsappOrderingEnabled:
+        fetchedHeader?.whatsappOrderingEnabled ??
+        rawHeader?.whatsappOrderingEnabled ??
+        infoData?.whatsappOrderingEnabled ??
+        null,
+      whatsapp:
+        fetchedHeader?.whatsapp ??
+        rawHeader?.whatsapp ??
+        infoData?.whatsapp ??
+        fetchedHeader?.whatsappNumber ??
+        rawHeader?.whatsappNumber ??
+        infoData?.whatsappNumber ??
+        null,
+      minOrderAmount:
+        fetchedHeader?.minOrderAmount ??
+        rawHeader?.minOrderAmount ??
+        infoData?.minOrderAmount ??
+        null,
+      googleMapsReviewUrl:
+        fetchedHeader?.googleMapsReviewUrl ??
+        rawHeader?.googleMapsReviewUrl ??
+        infoData?.googleMapsReviewUrl ??
+        null,
       slogan: rawHeader?.slogan || rawDesc || null,
-      branches: rawHeader?.branches || (infoData as any)?.branches || null,
-      workingHours: rawHeader?.workingHours || (infoData as any)?.workingHours || null,
-      openClosedTimes: rawHeader?.openClosedTimes || (infoData as any)?.openClosedTimes || null,
-      isCurrentlyOpen: rawHeader?.isCurrentlyOpen ?? (infoData as any)?.isCurrentlyOpen,
-      isTemporarilyClosed: rawHeader?.isTemporarilyClosed ?? (infoData as any)?.isTemporarilyClosed,
-      addressDetails: rawHeader?.addressDetails || (infoData as any)?.address || null,
-      address: rawHeader?.address || (infoData as any)?.address?.formattedAddress || rawHeader?.addressDetails?.formattedAddress || null,
+      branches: rawHeader?.branches || (infoData as { branches?: ApiBranch[] } | undefined)?.branches || null,
+      workingHours: rawHeader?.workingHours || (infoData as { workingHours?: ApiStoreHeader['workingHours'] } | undefined)?.workingHours || null,
+      openClosedTimes: rawHeader?.openClosedTimes || (infoData as { openClosedTimes?: ApiStoreHeader['openClosedTimes'] } | undefined)?.openClosedTimes || null,
+      isCurrentlyOpen: rawHeader?.isCurrentlyOpen ?? (infoData as { isCurrentlyOpen?: boolean } | undefined)?.isCurrentlyOpen,
+      isTemporarilyClosed: rawHeader?.isTemporarilyClosed ?? (infoData as { isTemporarilyClosed?: boolean } | undefined)?.isTemporarilyClosed,
+      addressDetails: rawHeader?.addressDetails || (infoData as { address?: ApiStoreHeader['addressDetails'] } | undefined)?.address || null,
+      address: rawHeader?.address || (infoData as { address?: { formattedAddress?: string } } | undefined)?.address?.formattedAddress || rawHeader?.addressDetails?.formattedAddress || null,
     };
-  }, [infoData, initialData]);
+  }, [infoData, initialData, headerQuery.data, rawTenantId]);
 
-  const sliders = slidersData?.sliderItems ?? initialData?.sliders ?? EMPTY_SLIDERS;
-  const sliderHeader = slidersData?.sliderHeader || initialData?.sliderHeader || null;
+  const branches = useMemo<ApiBranch[]>(() => {
+    const rawBranches = header?.branches || [];
+    return Array.isArray(rawBranches) ? rawBranches : [];
+  }, [header]);
+
+  const defaultBranchId = useMemo<number | string | null>(() => {
+    if (branches.length === 0) return null;
+    const main = branches.find((b) => b.isMainBranch) || branches[0];
+    return main?.id ?? null;
+  }, [branches]);
+
+  const activeBranchIdState = userSelectedBranchId ?? urlBranchId ?? defaultBranchId;
+  const branchChanged = userSelectedBranchId !== null || urlBranchId !== null;
+
+  const setActiveBranchId = useCallback((id: number | string | null) => {
+    setUserSelectedBranchId(id);
+  }, []);
+
+  const currentBranch = useMemo<ApiBranch | null>(() => {
+    if (branches.length === 0) return null;
+    return (
+      branches.find((b) => String(b.id) === String(activeBranchIdState)) ||
+      branches.find((b) => b.isMainBranch) ||
+      branches[0] ||
+      null
+    );
+  }, [branches, activeBranchIdState]);
+
+  const shouldFetchSliders = !shouldSkip || branchChanged;
+  const slidersQuery = useGetSlidersQuery(
+    requestedBusinessName && shouldFetchSliders
+      ? {
+          businessName: requestedBusinessName,
+          tenantId: rawTenantId ? String(rawTenantId) : null,
+          branchId: activeBranchIdState,
+        }
+      : skipToken
+  );
+
+  const loading = !hasInitialData && (infoQuery.isLoading || slidersQuery.isLoading || categoriesQuery.isLoading || productsQuery.isLoading);
+  const isFetching = !shouldSkip && (infoQuery.isFetching || slidersQuery.isFetching || categoriesQuery.isFetching || productsQuery.isFetching);
+
+  const slidersData = slidersQuery.data;
+  const categoriesData = categoriesQuery.data;
+  const productsData = productsQuery.data;
+
+  const displayBusinessName = infoData?.displayBusinessName || initialData?.displayBusinessName || businessName;
+  const identity = infoData?.businessIdentity || initialData?.identity || null;
+
+  // Use live slidersQuery response once successful (so empty active offers collapse smoothly),
+  // otherwise keep initialData sliders as fallback.
+  const sliders = slidersQuery.isSuccess
+    ? (slidersData?.sliderItems ?? EMPTY_SLIDERS)
+    : (initialData?.sliders ?? EMPTY_SLIDERS);
+  const sliderHeader = slidersQuery.isSuccess
+    ? (slidersData?.sliderHeader ?? null)
+    : (initialData?.sliderHeader ?? null);
 
   const rawCategories = categoriesData ?? initialData?.categories ?? EMPTY_CATEGORIES;
   const apiProducts = productsData ?? initialData?.products ?? EMPTY_PRODUCTS;
 
-  // Build categories with productCount matching products from the dedicated products endpoint
   const categories = useMemo<ApiCategory[]>(() => {
     return rawCategories.map((c) => {
       const catProducts = apiProducts.filter((p) => Number(p.categoryId) === Number(c.id));
@@ -248,7 +393,6 @@ export function useStoreStateCalculation(initialData?: CompleteStoreData | null)
     (infoQuery.isError || (!infoData && !categoriesData && !productsData))
   );
 
-  // Synchronize Google Fonts and Theme palette (runs once per tenant)
   useEffect(() => {
     if (typeof document === 'undefined') return;
     const root = document.documentElement;
@@ -277,7 +421,6 @@ export function useStoreStateCalculation(initialData?: CompleteStoreData | null)
     root.style.setProperty('--font-display', locale === 'ar' ? arabicStack : englishStack);
   }, [identity, locale]);
 
-  // Synchronize document title
   useEffect(() => {
     if (typeof document === 'undefined') return;
     const title = displayBusinessName || header?.businessName || identity?.businessName || businessName;
@@ -303,7 +446,7 @@ export function useStoreStateCalculation(initialData?: CompleteStoreData | null)
 
     const workingHours = parseWorkingHours(
       header?.workingHours,
-      header?.openClosedTimes || (infoData as any)?.openClosedTimes
+      header?.openClosedTimes || (infoData as { openClosedTimes?: unknown } | undefined)?.openClosedTimes
     );
 
     const mapUrl =
@@ -320,8 +463,8 @@ export function useStoreStateCalculation(initialData?: CompleteStoreData | null)
       workingHours,
       socials,
       businessDescription: infoData?.businessDescription || identity?.businessDescription || undefined,
-      isCurrentlyOpen: header?.isCurrentlyOpen ?? (infoData as any)?.isCurrentlyOpen,
-      isTemporarilyClosed: header?.isTemporarilyClosed ?? (infoData as any)?.isTemporarilyClosed,
+      isCurrentlyOpen: header?.isCurrentlyOpen ?? (infoData as { isCurrentlyOpen?: boolean } | undefined)?.isCurrentlyOpen,
+      isTemporarilyClosed: header?.isTemporarilyClosed ?? (infoData as { isTemporarilyClosed?: boolean } | undefined)?.isTemporarilyClosed,
     };
   }, [header, identity, businessName, displayBusinessName, infoData]);
 
@@ -329,14 +472,18 @@ export function useStoreStateCalculation(initialData?: CompleteStoreData | null)
     id: slider.id || index + 1,
     title: slider.header || slider.title || slider.name || slider.titleAr || '',
     description: slider.desc || slider.description || slider.descriptionAr || '',
-    badge: slider.badge || slider.badgeAr || '',
+    badge: slider.badgeText || slider.badge || slider.badgeAr || '',
     image: slider.imageUrl || slider.image || '',
     gradient: slider.gradient || '',
     backgroundColor: slider.bgColor || undefined,
     textColor: 'text-white',
-    badgeColor: 'text-[var(--color-accent)]',
+    badgeColor: 'text-(--color-accent)',
     badgeBg: 'rgba(0, 0, 0, 0.4)',
     hasIcon: false,
+    linkedItem: slider.linkedItem ?? null,
+    linkedProductId: slider.linkedProductId ?? null,
+    linkedCategoryId: slider.linkedCategoryId ?? null,
+    linkedCategoryName: slider.linkedCategoryName ?? null,
   })), [sliders]);
 
   const products = useMemo<Product[]>(() => (Array.isArray(apiProducts) ? apiProducts : []).map((product) => ({
@@ -351,9 +498,14 @@ export function useStoreStateCalculation(initialData?: CompleteStoreData | null)
       (product as { featured?: boolean; isFeatured?: boolean; is_Featured?: boolean }).isFeatured ||
       (product as { featured?: boolean; isFeatured?: boolean; is_Featured?: boolean }).is_Featured
     ),
+    isAvailable: product.isAvailable !== false,
+    categoryId: product.categoryId,
     category: product.categoryName || product.category || categories.find((category) => String(category.id) === String(product.categoryId))?.categoryName || '',
     ingredients: Array.isArray(product.ingredients) ? product.ingredients : [],
-    customizationOptions: Array.isArray(product.customizationOptions) ? product.customizationOptions : [],
+    customizationOptions: normalizeProductCustomizations(
+      product.customizationOptions,
+      product.customizations
+    ),
     reviews: Array.isArray(product.reviews) ? product.reviews.map((review) => ({
       reviewer: review.reviewer || review.nameCustomer || 'Customer',
       date: review.date || review.createdAt || '',
@@ -361,6 +513,23 @@ export function useStoreStateCalculation(initialData?: CompleteStoreData | null)
       comment: review.comment || review.content || '',
     })) : undefined,
   })), [apiProducts, categories]);
+
+  const brandingFooter = header?.brandingFooter ?? initialData?.brandingFooter ?? null;
+  const whatsappOrderingEnabled = Boolean(header?.whatsappOrderingEnabled);
+  const whatsappNumber = String(
+    header?.whatsapp ||
+    header?.whatsappNumber ||
+    header?.socialLinks?.whatsapp ||
+    header?.socials?.whatsapp ||
+    header?.phoneNumber ||
+    ''
+  );
+  const minOrderAmount = Number(header?.minOrderAmount ?? 0) || 0;
+  const googleMapsReviewUrl = header?.googleMapsReviewUrl?.trim() || null;
+  const currencyLabel =
+    header?.currencySymbol?.trim() ||
+    header?.currency?.trim() ||
+    (locale === 'ar' ? 'ج.م' : 'EGP');
 
   const refresh = useCallback(async () => {
     setForceFetch(true);
@@ -375,11 +544,22 @@ export function useStoreStateCalculation(initialData?: CompleteStoreData | null)
   return useMemo<StoreState>(() => ({
     loading,
     storeNotFound,
+    tenantId,
     businessName,
     displayBusinessName,
     menuId: 0,
     identity,
     header,
+    brandingFooter,
+    whatsappOrderingEnabled,
+    whatsappNumber,
+    minOrderAmount,
+    googleMapsReviewUrl,
+    currencyLabel,
+    branches,
+    activeBranchId: activeBranchIdState,
+    setActiveBranchId,
+    currentBranch,
     sliders,
     sliderHeader,
     categories,
@@ -390,10 +570,21 @@ export function useStoreStateCalculation(initialData?: CompleteStoreData | null)
   }), [
     loading,
     storeNotFound,
+    tenantId,
     businessName,
     displayBusinessName,
     identity,
     header,
+    brandingFooter,
+    whatsappOrderingEnabled,
+    whatsappNumber,
+    minOrderAmount,
+    googleMapsReviewUrl,
+    currencyLabel,
+    branches,
+    activeBranchIdState,
+    setActiveBranchId,
+    currentBranch,
     sliders,
     sliderHeader,
     categories,

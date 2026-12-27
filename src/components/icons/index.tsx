@@ -457,7 +457,7 @@ export function SocialLinkButton({
         boxShadow: isHovered ? config.hoverShadow : undefined,
       }}
     >
-      <Icon size={iconSize} className="transition-transform duration-300 group-hover:scale-110 flex-shrink-0" />
+      <Icon size={iconSize} className="transition-transform duration-300 group-hover:scale-110 shrink-0" />
     </a>
   );
 }

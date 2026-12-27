@@ -3,17 +3,30 @@
 import React, { createContext, useContext } from 'react';
 import type { CompleteStoreData } from '@/store/menuApi';
 import { useStoreStateCalculation, type StoreState } from '@/store/storeHooks';
+import { CartOverlay } from '@/components/cart/CartOverlay';
+import { ReviewBoostPrompt } from '@/components/features/ReviewBoostPrompt';
 
 export const StoreContext = createContext<StoreState | null>(null);
 
 const FALLBACK_STORE_STATE: StoreState = {
   loading: false,
   storeNotFound: false,
+  tenantId: '',
   businessName: '',
   displayBusinessName: '',
   menuId: 0,
   identity: null,
   header: null,
+  brandingFooter: null,
+  whatsappOrderingEnabled: false,
+  whatsappNumber: '',
+  minOrderAmount: 0,
+  googleMapsReviewUrl: null,
+  currencyLabel: 'ج.م',
+  branches: [],
+  activeBranchId: null,
+  setActiveBranchId: () => {},
+  currentBranch: null,
   sliders: [],
   sliderHeader: null,
   categories: [],
@@ -39,7 +52,13 @@ export function StoreProvider({
   children: React.ReactNode;
 }) {
   const storeState = useStoreStateCalculation(data);
-  return <StoreContext.Provider value={storeState}>{children}</StoreContext.Provider>;
+  return (
+    <StoreContext.Provider value={storeState}>
+      {children}
+      <CartOverlay />
+      <ReviewBoostPrompt />
+    </StoreContext.Provider>
+  );
 }
 
 export const InitialStoreProvider = StoreProvider;

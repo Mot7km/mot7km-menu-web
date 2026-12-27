@@ -10,7 +10,7 @@ interface MenuPageSkeletonProps {
 
 export function MenuPageSkeleton({ showPromo = true }: MenuPageSkeletonProps) {
   return (
-    <div className="min-h-screen flex flex-col bg-[var(--color-background)] text-[var(--color-text-primary)]">
+    <div className="min-h-screen flex flex-col bg-(--color-background) text-(--color-text-primary)">
       {/* 1. Header Section */}
       <HeaderSkeleton />
 
