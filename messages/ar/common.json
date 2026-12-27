@@ -438,5 +438,35 @@
       "rights": "© 2026 مُتحكّم (MOT7KM). جميع الحقوق محفوظة.",
       "backToTop": "العودة للأعلى"
     }
+  },
+  "templates": {
+    "sizeLabel": "الحجم",
+    "unitLabel": "الوحدة",
+    "chefChoice": "اختيار الشيف",
+    "featured": "الأكثر تميزاً",
+    "saleOff": "خصم {percent}%",
+    "quickCustomize": "تخصيص سريع",
+    "calories": "{count} سعرة",
+    "preorderNotice": "طلب مسبق {hours} ساعة",
+    "readyToday": "جاهز اليوم",
+    "itemColumn": "الصنف",
+    "standardColumn": "السعر",
+    "all": "الكل",
+    "hot": "ساخن",
+    "iced": "بارد",
+    "desserts": "حلويات",
+    "casualView": "كاجوال (بصور)",
+    "fineDiningView": "Fine Dining (نصي)",
+    "showImages": "إظهار الصور",
+    "hideImages": "إخفاء الصور",
+    "noResults": "لا توجد أصناف مطابقة للبحث.",
+    "emptyTitle": "لا توجد أصناف حالياً",
+    "emptyDesc": "جرّب تغيير الفلتر أو البحث بكلمة أخرى.",
+    "inCart": "في السلة ({count})",
+    "add": "إضافة",
+    "addWithPrice": "إضافة • {price}",
+    "unavailable": "غير متاح",
+    "searchCompact": "ابحث باسم الصنف أو القسم...",
+    "tapPriceHint": "اضغط على السعر لإضافة الحجم مباشرة للسلة"
   }
 }

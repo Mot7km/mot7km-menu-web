@@ -39,6 +39,38 @@ export interface ApiTypography {
   englishFont?: string | null;
 }
 
+export type MenuTemplateId =
+  | 'free_text'
+  | 'free_list'
+  | 'free_grid'
+  | 'classic'
+  | 'qsr'
+  | 'compact'
+  | 'dining'
+  | 'cafe'
+  | 'juice'
+  | 'bakery';
+
+export type MenuPlanTier = 'free' | 'starter' | 'pro_brand';
+
+export interface ApiTemplateOptions {
+  variant?: 'default' | 'casual' | 'fine_dining' | string | null;
+  showImages?: boolean | null;
+  showPromoBanner?: boolean | null;
+  priceColumns?: string[] | null;
+  showCalories?: boolean | null;
+  showPreorderNotice?: boolean | null;
+}
+
+export interface ApiProductVariant {
+  id: string | number;
+  label: string;
+  labelAr?: string | null;
+  price: number;
+  isDefault?: boolean | null;
+  sortOrder?: number | null;
+}
+
 export interface ApiBusinessIdentity {
   id?: string;
   businessName?: string | null;
@@ -47,6 +79,8 @@ export interface ApiBusinessIdentity {
   slogan?: string | null;
   colors?: ApiBrandColors | null;
   typography?: ApiTypography | null;
+  templateId?: MenuTemplateId | string | null;
+  templateOptions?: ApiTemplateOptions | null;
 }
 
 export interface ApiSocials {
@@ -199,6 +233,7 @@ export interface ApiProduct {
   product_Name?: string | null;
   name?: string | null;
   price?: number | string;
+  compareAtPrice?: number | string | null;
   productImageUrl?: string | null;
   product_ImageUrl?: string | null;
   image?: string | null;
@@ -215,6 +250,15 @@ export interface ApiProduct {
   badgesId?: unknown[];
   customizationOptions?: ApiCustomizationOption[];
   customizations?: Array<{ id: number | string; name: string; price?: number; extraPrice?: number }>;
+  variants?: ApiProductVariant[] | null;
+  tempTag?: 'hot' | 'iced' | 'neutral' | string | null;
+  isChefChoice?: boolean | null;
+  isFeatured?: boolean | null;
+  featured?: boolean | null;
+  dietaryTags?: string[] | null;
+  servingInfo?: string | null;
+  leadTimeHours?: number | null;
+  calories?: number | null;
   reviews?: ApiReview[];
   isAvailable?: boolean;
 }

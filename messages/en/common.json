@@ -438,5 +438,35 @@
       "rights": "© 2026 MOT7KM Cloud Systems. All rights reserved.",
       "backToTop": "Back to top"
     }
+  },
+  "templates": {
+    "sizeLabel": "Size",
+    "unitLabel": "Unit",
+    "chefChoice": "Chef's Choice",
+    "featured": "Featured",
+    "saleOff": "{percent}% OFF",
+    "quickCustomize": "Quick customize",
+    "calories": "{count} cal",
+    "preorderNotice": "Preorder {hours}h",
+    "readyToday": "Ready today",
+    "itemColumn": "Item",
+    "standardColumn": "Price",
+    "all": "All",
+    "hot": "Hot",
+    "iced": "Iced",
+    "desserts": "Desserts",
+    "casualView": "Casual (Photos)",
+    "fineDiningView": "Fine Dining (Text)",
+    "showImages": "Show photos",
+    "hideImages": "Hide photos",
+    "noResults": "No items match your search.",
+    "emptyTitle": "No items available",
+    "emptyDesc": "Try adjusting your filter or searching with a different keyword.",
+    "inCart": "In cart ({count})",
+    "add": "Add",
+    "addWithPrice": "Add • {price}",
+    "unavailable": "Unavailable",
+    "searchCompact": "Search by item or category...",
+    "tapPriceHint": "Tap any price to add that size directly to your cart"
   }
 }

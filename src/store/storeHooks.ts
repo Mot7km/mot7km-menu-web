@@ -486,33 +486,67 @@ export function useStoreStateCalculation(initialData?: CompleteStoreData | null)
     linkedCategoryName: slider.linkedCategoryName ?? null,
   })), [sliders]);
 
-  const products = useMemo<Product[]>(() => (Array.isArray(apiProducts) ? apiProducts : []).map((product) => ({
-    id: String(product.id),
-    name: product.productName || product.product_Name || product.name || '',
-    description: product.description || '',
-    price: product.price === undefined || product.price === null || product.price === '' ? '' : String(product.price),
-    rating: (product.rating ?? product.averageRating) == null ? '' : Number(product.rating ?? product.averageRating).toFixed(1),
-    image: product.productImageUrl || product.product_ImageUrl || product.image || '',
-    featured: Boolean(
-      (product as { featured?: boolean; isFeatured?: boolean; is_Featured?: boolean }).featured ||
-      (product as { featured?: boolean; isFeatured?: boolean; is_Featured?: boolean }).isFeatured ||
-      (product as { featured?: boolean; isFeatured?: boolean; is_Featured?: boolean }).is_Featured
-    ),
-    isAvailable: product.isAvailable !== false,
-    categoryId: product.categoryId,
-    category: product.categoryName || product.category || categories.find((category) => String(category.id) === String(product.categoryId))?.categoryName || '',
-    ingredients: Array.isArray(product.ingredients) ? product.ingredients : [],
-    customizationOptions: normalizeProductCustomizations(
-      product.customizationOptions,
-      product.customizations
-    ),
-    reviews: Array.isArray(product.reviews) ? product.reviews.map((review) => ({
-      reviewer: review.reviewer || review.nameCustomer || 'Customer',
-      date: review.date || review.createdAt || '',
-      rating: review.rating || 5,
-      comment: review.comment || review.content || '',
-    })) : undefined,
-  })), [apiProducts, categories]);
+  const products = useMemo<Product[]>(() => (Array.isArray(apiProducts) ? apiProducts : []).map((product) => {
+    const compareAtRaw = product.compareAtPrice;
+    const compareAtParsed =
+      compareAtRaw === null || compareAtRaw === undefined || compareAtRaw === ''
+        ? null
+        : Number(compareAtRaw);
+    const rawTemp = typeof product.tempTag === 'string' ? product.tempTag.toLowerCase() : '';
+    const tempTag =
+      rawTemp === 'hot' || rawTemp === 'iced' || rawTemp === 'neutral'
+        ? (rawTemp as 'hot' | 'iced' | 'neutral')
+        : undefined;
+    const normalizedVariants = Array.isArray(product.variants)
+      ? product.variants
+          .filter((v) => v && typeof v.label === 'string' && Number.isFinite(Number(v.price)))
+          .map((v) => ({
+            id: String(v.id),
+            label: v.label,
+            labelAr: v.labelAr ?? undefined,
+            price: Number(v.price),
+            isDefault: Boolean(v.isDefault),
+            sortOrder: typeof v.sortOrder === 'number' ? v.sortOrder : undefined,
+          }))
+          .sort((a, b) => (a.sortOrder ?? 999) - (b.sortOrder ?? 999))
+      : undefined;
+
+    return {
+      id: String(product.id),
+      name: product.productName || product.product_Name || product.name || '',
+      description: product.description || '',
+      price: product.price === undefined || product.price === null || product.price === '' ? '' : String(product.price),
+      compareAtPrice: Number.isFinite(compareAtParsed) && (compareAtParsed ?? 0) > 0 ? compareAtParsed : null,
+      rating: (product.rating ?? product.averageRating) == null ? '' : Number(product.rating ?? product.averageRating).toFixed(1),
+      image: product.productImageUrl || product.product_ImageUrl || product.image || '',
+      featured: Boolean(
+        (product as { featured?: boolean; isFeatured?: boolean; is_Featured?: boolean }).featured ||
+        (product as { featured?: boolean; isFeatured?: boolean; is_Featured?: boolean }).isFeatured ||
+        (product as { featured?: boolean; isFeatured?: boolean; is_Featured?: boolean }).is_Featured
+      ),
+      isChefChoice: Boolean(product.isChefChoice),
+      isAvailable: product.isAvailable !== false,
+      categoryId: product.categoryId,
+      category: product.categoryName || product.category || categories.find((category) => String(category.id) === String(product.categoryId))?.categoryName || '',
+      ingredients: Array.isArray(product.ingredients) ? product.ingredients : [],
+      dietaryTags: Array.isArray(product.dietaryTags) ? product.dietaryTags.filter((tag): tag is string => typeof tag === 'string') : undefined,
+      tempTag,
+      servingInfo: typeof product.servingInfo === 'string' && product.servingInfo.trim() ? product.servingInfo.trim() : undefined,
+      leadTimeHours: typeof product.leadTimeHours === 'number' && Number.isFinite(product.leadTimeHours) ? product.leadTimeHours : undefined,
+      calories: typeof product.calories === 'number' && Number.isFinite(product.calories) ? product.calories : undefined,
+      variants: normalizedVariants && normalizedVariants.length > 0 ? normalizedVariants : undefined,
+      customizationOptions: normalizeProductCustomizations(
+        product.customizationOptions,
+        product.customizations
+      ),
+      reviews: Array.isArray(product.reviews) ? product.reviews.map((review) => ({
+        reviewer: review.reviewer || review.nameCustomer || 'Customer',
+        date: review.date || review.createdAt || '',
+        rating: review.rating || 5,
+        comment: review.comment || review.content || '',
+      })) : undefined,
+    };
+  }), [apiProducts, categories]);
 
   const brandingFooter = header?.brandingFooter ?? initialData?.brandingFooter ?? null;
   const whatsappOrderingEnabled = Boolean(header?.whatsappOrderingEnabled);

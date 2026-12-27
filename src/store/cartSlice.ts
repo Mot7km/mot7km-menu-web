@@ -75,9 +75,10 @@ const cartSlice = createSlice({
         product: Product;
         selections: Record<string, string>;
         quantity: number;
+        unitPriceOverride?: number;
       }>
     ) => {
-      const { product, selections, quantity } = action.payload;
+      const { product, selections, quantity, unitPriceOverride } = action.payload;
       const itemId = generateCartItemId(product.id, selections);
       const existingItem = state.items.find((item) => item.id === itemId);
 
@@ -87,7 +88,10 @@ const cartSlice = createSlice({
         return;
       }
 
-      const price = computeNumericTotalPrice(product, selections);
+      const price =
+        typeof unitPriceOverride === 'number' && Number.isFinite(unitPriceOverride)
+          ? unitPriceOverride
+          : computeNumericTotalPrice(product, selections);
       state.items.push({
         id: itemId,
         product,

@@ -18,18 +18,35 @@ export interface CustomizationOption {
   defaultChoice?: string;
 }
 
+export interface ProductVariant {
+  id: string;
+  label: string;
+  labelAr?: string;
+  price: number;
+  isDefault?: boolean;
+  sortOrder?: number;
+}
+
 export interface Product {
   id: string;
   name: string;
   description: string;
   price: string;
+  compareAtPrice?: number | null;
   rating: string;
   image: string;
   featured?: boolean;
+  isChefChoice?: boolean;
   isAvailable?: boolean;
   category?: string;
   categoryId?: number;
   ingredients?: string[];
+  dietaryTags?: string[];
+  tempTag?: 'hot' | 'iced' | 'neutral';
+  servingInfo?: string;
+  leadTimeHours?: number;
+  calories?: number;
+  variants?: ProductVariant[];
   customizationOptions?: CustomizationOption[];
   reviews?: Review[];
 }
