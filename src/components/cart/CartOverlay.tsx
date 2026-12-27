@@ -27,9 +27,14 @@ export function CartOverlay() {
     tenantId,
     businessName: storeBusinessName,
     whatsappOrderingEnabled,
+    whatsappNumber,
     brandingFooter,
     currencyLabel,
   } = useStore();
+  const isFreePlan = brandingFooter?.mode === 'promo_banner';
+  const canSendWhatsApp = Boolean(
+    !isFreePlan && whatsappOrderingEnabled && whatsappNumber?.trim()
+  );
 
   const currentBusinessName = useMemo(
     () => extractBusinessNameFromPath(pathname) ?? null,
@@ -100,7 +105,7 @@ export function CartOverlay() {
 
   const isStorePage = Boolean(currentBusinessName);
 
-  if (!isStorePage || !whatsappOrderingEnabled || (itemCount === 0 && !isDrawerOpen)) {
+  if (!isStorePage || (itemCount === 0 && !isDrawerOpen)) {
     return null;
   }
 
@@ -130,7 +135,15 @@ export function CartOverlay() {
               </div>
 
               <span className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-black/20 px-3 py-1.5 text-xs font-extrabold">
-                <span>{isRTL ? 'إتمام الطلب' : 'Checkout'}</span>
+                <span>
+                  {canSendWhatsApp
+                    ? isRTL
+                      ? 'إتمام الطلب'
+                      : 'Checkout'
+                    : isRTL
+                      ? 'عرض السلة'
+                      : 'View Cart'}
+                </span>
                 <ArrowIcon size={14} />
               </span>
             </button>

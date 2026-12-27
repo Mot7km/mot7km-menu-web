@@ -17,7 +17,7 @@ const REVIEW_PROMPT_DELAY_MS = 45_000;
 export function ReviewBoostPrompt() {
   const locale = useLocale();
   const isRTL = locale === 'ar';
-  const { tenantId, businessName, brandingFooter, whatsappOrderingEnabled } = useStore();
+  const { tenantId, businessName, brandingFooter } = useStore();
   const { itemCount } = useCartSummary();
 
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -62,7 +62,7 @@ export function ReviewBoostPrompt() {
   }, [tenantKey]);
 
   const hasPromoBanner = brandingFooter?.mode === 'promo_banner';
-  const hasCartBar = whatsappOrderingEnabled && itemCount > 0;
+  const hasCartBar = itemCount > 0;
   const bottomClass =
     hasPromoBanner && hasCartBar
       ? 'bottom-29'

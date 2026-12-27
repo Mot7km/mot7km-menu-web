@@ -13,11 +13,11 @@ interface PageShellProps {
 }
 
 export function PageShell({ children, showHeader = false, showFooter = false }: PageShellProps) {
-  const { brandingFooter, whatsappOrderingEnabled } = useStore();
+  const { brandingFooter } = useStore();
   const { itemCount } = useCartSummary();
 
   const hasPromoBanner = brandingFooter?.mode === 'promo_banner';
-  const hasCartBar = whatsappOrderingEnabled && itemCount > 0;
+  const hasCartBar = itemCount > 0;
 
   let bottomPaddingClass = '';
   if (hasPromoBanner && hasCartBar) {

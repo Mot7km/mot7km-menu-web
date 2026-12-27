@@ -40,7 +40,6 @@ export function ProductDetailsClient({ id }: ProductDetailsClientProps) {
     loading,
     businessName,
     brandingFooter,
-    whatsappOrderingEnabled,
     refresh,
   } = useStore();
   const { getPath } = useBusinessRoute();
@@ -250,13 +249,7 @@ export function ProductDetailsClient({ id }: ProductDetailsClientProps) {
       {/* Content Sheet */}
       <div
         className={`relative z-10 w-full bg-(--color-background) rounded-t-4xl sm:rounded-t-[3rem] shadow-[0_-12px_40px_rgba(0,0,0,0.15)] pt-8 sm:pt-10 md:pt-12 px-4 sm:px-6 lg:px-8 ${
-          hasPromoBanner && whatsappOrderingEnabled
-            ? 'pb-44'
-            : whatsappOrderingEnabled
-              ? 'pb-32'
-              : hasPromoBanner
-                ? 'pb-20'
-                : 'pb-12'
+          hasPromoBanner ? 'pb-44' : 'pb-32'
         }`}
         style={{
           marginTop: `calc(${heroHeight}vh - 2rem)`,

@@ -72,6 +72,8 @@ export function CartDrawer({
     tenantId,
     businessName,
     displayBusinessName,
+    brandingFooter,
+    whatsappOrderingEnabled,
     whatsappNumber,
     minOrderAmount,
     currencyLabel,
@@ -165,12 +167,16 @@ export function CartDrawer({
   const isBelowMinOrder =
     orderType === 'delivery' && minOrderAmount > 0 && totalPrice < minOrderAmount;
   const remainingForMin = Math.max(0, minOrderAmount - totalPrice);
+  const isFreePlan = brandingFooter?.mode === 'promo_banner';
   const normalizedPhone = normalizeWhatsappPhone(whatsappNumber);
+  const canSendWhatsApp = Boolean(
+    !isFreePlan && whatsappOrderingEnabled && normalizedPhone
+  );
 
   const handleSendWhatsApp = () => {
     setFormError(null);
 
-    if (items.length === 0) return;
+    if (items.length === 0 || !canSendWhatsApp) return;
 
     if (orderType === 'delivery') {
       if (isBelowMinOrder) {
@@ -393,7 +399,7 @@ export function CartDrawer({
                 <ShoppingBag size={44} className="mx-auto opacity-30 mb-2" />
                 <p className="text-sm">{t('cart.empty')}</p>
               </div>
-            ) : (
+            ) : canSendWhatsApp ? (
               /* WhatsApp Order Details Form */
               <div className="rounded-2xl border border-(--color-border) bg-(--color-surface) p-4 space-y-4">
                 <div>
@@ -515,7 +521,7 @@ export function CartDrawer({
                   <p className="text-xs font-semibold text-(--color-danger)">{formError}</p>
                 )}
               </div>
-            )}
+            ) : null}
           </div>
 
           {/* Footer */}
@@ -530,17 +536,23 @@ export function CartDrawer({
                 </span>
               </div>
 
-              <button
-                type="button"
-                onClick={handleSendWhatsApp}
-                disabled={isBelowMinOrder}
-                className="w-full py-3.5 rounded-xl bg-[#25D366] hover:bg-[#1EBE5D] text-white font-bold text-sm sm:text-base shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                <WhatsAppIcon size={18} color="#FFFFFF" />
-                <span>
-                  {isRTL ? 'إرسال الطلب عبر واتساب' : 'Send Order via WhatsApp'}
-                </span>
-              </button>
+              {canSendWhatsApp ? (
+                <button
+                  type="button"
+                  onClick={handleSendWhatsApp}
+                  disabled={isBelowMinOrder}
+                  className="w-full py-3.5 rounded-xl bg-[#25D366] hover:bg-[#1EBE5D] text-white font-bold text-sm sm:text-base shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  <WhatsAppIcon size={18} color="#FFFFFF" />
+                  <span>
+                    {isRTL ? 'إرسال الطلب عبر واتساب' : 'Send Order via WhatsApp'}
+                  </span>
+                </button>
+              ) : (
+                <div className="w-full py-3 px-4 rounded-xl border border-(--color-border) bg-(--color-surface-subtle) text-(--color-text-primary) text-center text-xs sm:text-sm font-semibold">
+                  {t('cart.checkout')}
+                </div>
+              )}
 
               <button
                 type="button"

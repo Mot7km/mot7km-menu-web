@@ -26,11 +26,7 @@ export function AddToCartBar({
   const t = useTranslations('productPage');
   const locale = useLocale();
   const isRTL = locale === 'ar';
-  const { whatsappOrderingEnabled, brandingFooter, currencyLabel } = useStore();
-
-  if (!whatsappOrderingEnabled) {
-    return null;
-  }
+  const { brandingFooter, currencyLabel } = useStore();
 
   const total = (basePrice + extraTotal) * quantity;
   const bottomOffsetClass =

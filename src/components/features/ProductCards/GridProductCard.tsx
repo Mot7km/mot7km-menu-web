@@ -9,7 +9,6 @@ import { useTranslations, useLocale } from 'next-intl';
 import { Product } from '@/data/menu';
 import { useBusinessRoute } from '@/hooks/useLocale';
 import { useAddToCart } from '@/store/hooks';
-import { useStore } from '@/store/storeHooks';
 
 const QuickCustomizeModal = dynamic(
   () => import('@/components/cart/QuickCustomizeModal').then((m) => m.QuickCustomizeModal),
@@ -28,8 +27,6 @@ export const GridProductCard = memo(function GridProductCard({ product, priority
   const { getPath } = useBusinessRoute();
   const href = getPath(product.id);
   const addToCart = useAddToCart();
-  const { whatsappOrderingEnabled } = useStore();
-
   const [justAdded, setJustAdded] = useState(false);
   const [showCustomize, setShowCustomize] = useState(false);
   const timeoutRef = useRef<NodeJS.Timeout | null>(null);
@@ -200,7 +197,7 @@ export const GridProductCard = memo(function GridProductCard({ product, priority
               </span>
             </div>
 
-            {whatsappOrderingEnabled && isAvailable && (
+            {isAvailable && (
               <div className="relative z-10 shrink-0 pointer-events-auto">
                 {hasOptions ? (
                   <button
