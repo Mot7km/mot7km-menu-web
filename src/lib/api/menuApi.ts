@@ -14,6 +14,11 @@ import type {
   ApiStoreHeader,
   CompleteStoreData,
 } from '../types/menuApi';
+import {
+  mergeStoreHeader,
+  normalizeApiProducts,
+  normalizeCategories,
+} from './normalizeStore';
 
 interface FetchApiOptions extends RequestInit {
   revalidateSeconds?: number;
@@ -261,45 +266,13 @@ export const webMenuApi = {
       extraHeader = await webMenuApi.getHeaderByTenantId(String(resolvedTenantId));
     }
 
-    const header: ApiStoreHeader | null =
-      rawHeader || extraHeader || infoRes
-        ? {
-            ...rawHeader,
-            ...extraHeader,
-            tenantId: resolvedTenantId ?? extraHeader?.tenantId ?? rawHeader?.tenantId,
-            brandingFooter:
-              extraHeader?.brandingFooter ??
-              rawHeader?.brandingFooter ??
-              infoRes?.brandingFooter ??
-              null,
-            whatsappOrderingEnabled:
-              extraHeader?.whatsappOrderingEnabled ??
-              rawHeader?.whatsappOrderingEnabled ??
-              infoRes?.whatsappOrderingEnabled ??
-              null,
-            whatsapp:
-              extraHeader?.whatsapp ??
-              rawHeader?.whatsapp ??
-              infoRes?.whatsapp ??
-              rawHeader?.whatsappNumber ??
-              infoRes?.whatsappNumber ??
-              null,
-            minOrderAmount:
-              extraHeader?.minOrderAmount ??
-              rawHeader?.minOrderAmount ??
-              infoRes?.minOrderAmount ??
-              null,
-            googleMapsReviewUrl:
-              extraHeader?.googleMapsReviewUrl ??
-              rawHeader?.googleMapsReviewUrl ??
-              infoRes?.googleMapsReviewUrl ??
-              null,
-          }
-        : null;
-
-    if (infoRes?.businessDescription && header && !header.slogan) {
-      header.slogan = infoRes.businessDescription;
-    }
+    const header = mergeStoreHeader({
+      rawHeader,
+      extraHeader,
+      infoRes,
+      resolvedTenantId,
+      businessName,
+    });
 
     const sliders = slidersRes?.sliderItems || null;
     const sliderHeader = slidersRes?.sliderHeader || null;
@@ -307,27 +280,8 @@ export const webMenuApi = {
     const rawCategories: ApiCategory[] = categoriesRes || [];
     const rawProducts: ApiProduct[] = productsRes || [];
 
-    // Map categories with accurate productCount and product links
-    const categories: ApiCategory[] = rawCategories.map((c: ApiCategory) => {
-      const catProducts = rawProducts.filter((p: ApiProduct) => Number(p.categoryId) === Number(c.id));
-      return {
-        id: c.id,
-        categoryName: c.categoryName || c.category_Name || c.name || `Category ${c.id}`,
-        categoryImageUrl: c.categoryImageUrl || c.imageUrl,
-        menuId: c.menuId,
-        productCount: catProducts.length,
-        products: catProducts,
-      };
-    });
-
-    // Ensure all products have categoryName populated
-    const products: ApiProduct[] = rawProducts.map((p: ApiProduct) => {
-      const matchedCat = categories.find((c: ApiCategory) => Number(c.id) === Number(p.categoryId));
-      return {
-        ...p,
-        categoryName: p.categoryName || matchedCat?.categoryName,
-      };
-    });
+    const categories = normalizeCategories(rawCategories, rawProducts);
+    const products = normalizeApiProducts(rawProducts, categories);
 
     return {
       tenantId: resolvedTenantId ? String(resolvedTenantId) : null,

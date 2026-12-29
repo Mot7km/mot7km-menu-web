@@ -1,9 +1,11 @@
 'use client';
 
 import { ThemeProvider } from 'next-themes';
+import { usePathname } from 'next/navigation';
 import { ReactNode, useEffect } from 'react';
-import { applyThemePalette, THEME_STORAGE_KEY } from '@/config/theme';
+import { applyThemePalette, resetThemePalette, THEME_STORAGE_KEY } from '@/config/theme';
 import { LocaleTransitionProvider } from '@/context/LocaleTransitionContext';
+import { extractBusinessNameFromPath } from '@/hooks/useLocale';
 import { StoreProvider as ReduxStoreProvider } from '@/store/StoreProvider';
 
 interface ProvidersProps {
@@ -11,12 +13,21 @@ interface ProvidersProps {
 }
 
 function ThemePaletteInitializer() {
+  const pathname = usePathname();
+
   useEffect(() => {
+    const businessName = extractBusinessNameFromPath(pathname);
+    if (!businessName) {
+      // Clear any tenant theme overrides when navigating back to landing/static routes
+      resetThemePalette();
+      return;
+    }
+
     // Only initialize defaults if no SSR tenant theme stylesheet is already active
     if (!document.getElementById('tenant-theme-tokens')) {
       applyThemePalette();
     }
-  }, []);
+  }, [pathname]);
 
   return null;
 }

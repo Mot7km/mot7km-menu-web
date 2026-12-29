@@ -33,6 +33,11 @@ export function QuickCustomizeModal({
   const dialogRef = useRef<HTMLDivElement>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
   const [selections, setSelections] = useState<Record<string, string>>({});
+  const [selectedVariantId, setSelectedVariantId] = useState<string | null>(() => {
+    const variants = product.variants ?? [];
+    if (!variants.length) return null;
+    return (variants.find((v) => v.isDefault) ?? variants[0]).id;
+  });
   const [quantity, setQuantity] = useState(1);
 
   useEffect(() => {
@@ -78,11 +83,20 @@ export function QuickCustomizeModal({
 
   if (!isOpen || typeof document === 'undefined') return null;
 
-  const unitPrice = computeNumericTotalPrice(product, selections);
+  const variants = product.variants ?? [];
+  const activeVariant = variants.find((v) => v.id === selectedVariantId) ?? variants[0] ?? null;
+  const customizationExtras =
+    computeNumericTotalPrice(product, selections) - computeNumericTotalPrice(product, {});
+  const unitPrice = activeVariant
+    ? activeVariant.price + Math.max(0, customizationExtras)
+    : computeNumericTotalPrice(product, selections);
   const totalAmount = unitPrice * quantity;
 
   const handleConfirm = () => {
-    addToCart(product, selections, quantity);
+    const mergedSelections = activeVariant
+      ? { ...selections, Size: isRTL ? activeVariant.labelAr || activeVariant.label : activeVariant.label }
+      : selections;
+    addToCart(product, mergedSelections, quantity, activeVariant ? unitPrice : undefined);
     onClose();
   };
 
@@ -128,7 +142,34 @@ export function QuickCustomizeModal({
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto overscroll-contain p-4 sm:p-5">
+        <div className="flex-1 overflow-y-auto overscroll-contain p-4 sm:p-5 space-y-4">
+          {variants.length > 0 && (
+            <div className="p-4 rounded-2xl bg-(--color-surface)/60 border border-(--color-border)/60">
+              <h4 className="text-sm font-semibold text-(--color-text-primary) mb-2.5">
+                {isRTL ? 'الحجم / الخيار' : 'Size / Option'}
+              </h4>
+              <div className="flex flex-wrap gap-2">
+                {variants.map((variant) => {
+                  const isSelected = activeVariant?.id === variant.id;
+                  const label = isRTL ? variant.labelAr || variant.label : variant.label;
+                  return (
+                    <button
+                      key={variant.id}
+                      type="button"
+                      onClick={() => setSelectedVariantId(variant.id)}
+                      className={`focus-ring min-h-10 px-4 py-2 rounded-xl text-sm font-medium transition-colors cursor-pointer ${
+                        isSelected
+                          ? 'bg-(--color-primary) text-(--color-on-primary) shadow-xs'
+                          : 'bg-(--color-surface) border border-(--color-border) text-(--color-text-secondary) hover:border-(--color-primary)'
+                      }`}
+                    >
+                      {label} · {formatCurrencyPrice(variant.price, currencyLabel)}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
           <CustomizationOptions
             product={product}
             onSelectionsChange={setSelections}

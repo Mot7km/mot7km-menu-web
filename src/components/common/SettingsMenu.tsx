@@ -11,7 +11,8 @@ import { useLocaleTransition } from '@/context/LocaleTransitionContext';
 
 function setLocaleCookie(newLocale: string) {
   if (typeof document !== 'undefined') {
-    document.cookie = `NEXT_LOCALE=${newLocale}; path=/; max-age=31536000; SameSite=Lax; Secure`;
+    const secure = window.location.protocol === 'https:' ? '; Secure' : '';
+    document.cookie = `NEXT_LOCALE=${newLocale}; path=/; max-age=31536000; SameSite=Lax${secure}`;
   }
 }
 
@@ -111,7 +112,6 @@ export function SettingsMenu() {
 
     setOpen(false);
     router.push(`/${segs.join('/')}`);
-    router.refresh();
   };
 
   const themeOptions = [

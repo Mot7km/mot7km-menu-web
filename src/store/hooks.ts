@@ -22,8 +22,13 @@ export const useAppSelector = useSelector.withTypes<RootState>();
 export function useAddToCart() {
   const dispatch = useAppDispatch();
   return useCallback(
-    (product: Product, selections: Record<string, string> = {}, quantity = 1) => {
-      dispatch(addItem({ product, selections, quantity }));
+    (
+      product: Product,
+      selections: Record<string, string> = {},
+      quantity = 1,
+      unitPriceOverride?: number
+    ) => {
+      dispatch(addItem({ product, selections, quantity, unitPriceOverride }));
     },
     [dispatch]
   );

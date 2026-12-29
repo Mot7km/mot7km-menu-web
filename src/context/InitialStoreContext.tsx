@@ -2,7 +2,7 @@
 
 import React, { createContext, useContext } from 'react';
 import type { CompleteStoreData } from '@/store/menuApi';
-import { useStoreStateCalculation, type StoreState } from '@/store/storeHooks';
+import { useStoreStateCalculation, type StoreState } from '@/store/useStoreState';
 import { CartOverlay } from '@/components/cart/CartOverlay';
 import { ReviewBoostPrompt } from '@/components/features/ReviewBoostPrompt';
 
@@ -72,4 +72,4 @@ export function useInitialStoreContext(): StoreState | null {
   return useContext(StoreContext);
 }
 
-export type { StoreState } from '@/store/storeHooks';
+export type { StoreState } from '@/store/useStoreState';

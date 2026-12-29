@@ -201,6 +201,7 @@ export function MenuPage() {
 
       {customizeProduct && (
         <QuickCustomizeModal
+          key={customizeProduct.id}
           product={customizeProduct}
           isOpen={Boolean(customizeProduct)}
           onClose={() => setCustomizeProduct(null)}

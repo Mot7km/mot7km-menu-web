@@ -14,6 +14,16 @@ const STRIPPED_REQUEST_HEADERS = new Set([
   'origin',
   'referer',
   'accept-encoding',
+  'cookie',
+  'authorization',
+  'proxy-authorization',
+]);
+
+const STRIPPED_RESPONSE_HEADERS = new Set([
+  'content-encoding',
+  'content-length',
+  'transfer-encoding',
+  'set-cookie',
 ]);
 
 export async function proxyToBackend(
@@ -22,7 +32,10 @@ export async function proxyToBackend(
   options?: ProxyOptions
 ): Promise<Response> {
   const backendUrl = new URL(path, API_BASE_URL);
-  backendUrl.search = new URL(request.url).search;
+  const incomingParams = new URL(request.url).searchParams;
+  incomingParams.forEach((value, key) => {
+    backendUrl.searchParams.set(key, value);
+  });
 
   const isGetOrHead = request.method === 'GET' || request.method === 'HEAD';
 
@@ -61,10 +74,8 @@ export async function proxyToBackend(
     }
 
     const headers = new Headers(response.headers);
-    // fetch() decompresses body automatically; remove stale encoding/length headers
-    headers.delete('content-encoding');
-    headers.delete('content-length');
-    headers.delete('transfer-encoding');
+    // fetch() decompresses body automatically; remove stale encoding/length and sensitive headers
+    STRIPPED_RESPONSE_HEADERS.forEach((header) => headers.delete(header));
 
     if (isGetOrHead && response.ok) {
       headers.set(

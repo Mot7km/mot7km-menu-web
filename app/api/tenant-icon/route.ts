@@ -4,6 +4,29 @@ export const dynamic = 'force-dynamic';
 
 const DEFAULT_ICON_PATH = '/default-icon.png';
 
+function isSafeExternalIconUrl(rawUrl: string): boolean {
+  try {
+    const parsed = new URL(rawUrl);
+    if (parsed.protocol !== 'https:') return false;
+    const host = parsed.hostname.toLowerCase();
+    if (
+      host === 'localhost' ||
+      host === '::1' ||
+      host.endsWith('.local') ||
+      /^127\./.test(host) ||
+      /^10\./.test(host) ||
+      /^192\.168\./.test(host) ||
+      /^169\.254\./.test(host) ||
+      /^172\.(1[6-9]|2\d|3[0-1])\./.test(host)
+    ) {
+      return false;
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 function redirectToDefault(request: Request): Response {
   // NOTE: Response.redirect() produces immutable Headers in Next's edge
   // sandbox, which crashes the dev server handler. Build the redirect
@@ -51,6 +74,10 @@ export async function GET(request: Request): Promise<Response> {
 
   // Absolute logo URL (Supabase storage etc.) — stream it through so the
   // favicon works without mixed-content or CORS problems.
+  if (!isSafeExternalIconUrl(logoUrl)) {
+    return redirectToDefault(request);
+  }
+
   try {
     const upstream = await fetch(logoUrl, { cache: 'no-store' });
     if (upstream.ok && (upstream.headers.get('content-type') || '').startsWith('image/')) {

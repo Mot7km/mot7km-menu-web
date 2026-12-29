@@ -1,4 +1,5 @@
 import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
+import { normalizeCompleteMenu } from '@/lib/api/normalizeStore';
 import type {
   ApiBusinessInfo,
   ApiPaginatedBusinessInfos,
@@ -22,41 +23,6 @@ export type SlidersQueryArg =
       branchId?: string | number | null;
     };
 
-function normalizeMenu(rawMenu: ApiBusinessMenu, requestedBusinessName: string): CompleteStoreData {
-  const categories = rawMenu.categories?.map((category) => ({
-    ...category,
-    categoryName: category.categoryName || category.category_Name || category.name || `Category ${category.id}`,
-    categoryImageUrl: category.categoryImageUrl || category.imageUrl,
-    productCount: category.products?.length ?? category.productCount,
-  })) || [];
-
-  const products = categories.flatMap((category) =>
-    (category.products || []).map((product) => ({
-      ...product,
-      categoryId: product.categoryId ?? Number(category.id),
-      categoryName: product.categoryName ?? category.categoryName,
-    }))
-  );
-
-  const sliderItems = rawMenu.sliders?.sliderItems || [];
-  const tenantId =
-    rawMenu.tenantId ?? rawMenu.id ?? rawMenu.header?.tenantId ?? rawMenu.businessIdentity?.id ?? null;
-
-  return {
-    tenantId: tenantId ? String(tenantId) : null,
-    businessName: rawMenu.businessName || requestedBusinessName,
-    displayBusinessName: rawMenu.displayBusinessName || rawMenu.businessName || requestedBusinessName,
-    menuId: 0,
-    identity: rawMenu.businessIdentity || null,
-    header: rawMenu.header || null,
-    brandingFooter: rawMenu.brandingFooter ?? rawMenu.header?.brandingFooter ?? null,
-    sliders: sliderItems,
-    sliderHeader: rawMenu.sliders?.sliderHeader || null,
-    categories,
-    products,
-  };
-}
-
 export const menuApi = createApi({
   reducerPath: 'menuApi',
   baseQuery: fetchBaseQuery({ baseUrl: '/' }),
@@ -65,7 +31,8 @@ export const menuApi = createApi({
   endpoints: (builder) => ({
     getMenu: builder.query<CompleteStoreData, string>({
       query: (businessName) => `/api/menu/${encodeURIComponent(businessName)}`,
-      transformResponse: (data: ApiBusinessMenu, _, businessName) => normalizeMenu(data, businessName),
+      transformResponse: (data: ApiBusinessMenu, _, businessName) =>
+        normalizeCompleteMenu(data, businessName),
       providesTags: (_result, _error, businessName) => [{ type: 'Menu', id: businessName }],
     }),
 

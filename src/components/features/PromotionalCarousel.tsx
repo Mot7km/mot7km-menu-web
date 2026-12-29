@@ -52,18 +52,15 @@ export const PromotionalCarousel = memo(function PromotionalCarousel({
 
   const loop = extendedCards.length > 1;
 
-  const prefersReduced =
-    typeof window !== 'undefined' &&
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-  const autoplayRef = useRef<ReturnType<typeof Autoplay> | null>(null);
-  if (autoplayRef.current === null && !prefersReduced) {
-    autoplayRef.current = Autoplay({
-      delay: 4000,
-      stopOnInteraction: true,
-      stopOnMouseEnter: true,
-    });
-  }
+  const autoplayPlugin = useMemo(
+    () =>
+      Autoplay({
+        delay: 4000,
+        stopOnInteraction: true,
+        stopOnMouseEnter: true,
+      }),
+    []
+  );
 
   const [emblaRef, emblaApi] = useEmblaCarousel(
     {
@@ -73,8 +70,17 @@ export const PromotionalCarousel = memo(function PromotionalCarousel({
       dragFree: false,
       direction: isRTL ? 'rtl' : 'ltr',
     },
-    autoplayRef.current ? [autoplayRef.current] : []
+    [autoplayPlugin]
   );
+
+  useEffect(() => {
+    if (
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+      autoplayPlugin.stop();
+    }
+  }, [autoplayPlugin]);
 
   const [selectedIndex, setSelectedIndex] = useState(0);
   const tweenNodesRef = useRef<HTMLElement[]>([]);
