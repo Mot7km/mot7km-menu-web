@@ -17,6 +17,8 @@ import {
 } from '@/components/landing';
 import { ReferralTracker } from '@/components/landing/ReferralTracker';
 import { LandingRegisterModal } from '@/components/landing/LandingRegisterModal';
+import Mot7kmBackground from '@/components/landing/ui/Mot7kmBackground';
+import ScrollProgressBar from '@/components/landing/ui/ScrollProgressBar';
 import { useUrlHash } from '@/hooks/useClientSnapshot';
 
 export function LandingPageClient() {
@@ -60,7 +62,9 @@ export function LandingPageClient() {
   );
 
   return (
-    <div className="flex min-h-dvh flex-col bg-(--lp-bg) text-(--lp-ink)">
+    <div className="mot7km-obsidian relative flex min-h-dvh flex-col bg-transparent! text-(--text-primary)">
+      <Mot7kmBackground mode="fixed" />
+      <ScrollProgressBar />
       <ReferralTracker />
 
       <LandingNavbar
