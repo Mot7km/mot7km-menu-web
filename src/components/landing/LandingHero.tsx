@@ -1,351 +1,341 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useCallback, type MouseEvent, type PointerEvent } from 'react';
+import Image from 'next/image';
+import {
+  motion,
+  useMotionValue,
+  useSpring,
+  useTransform,
+  useReducedMotion,
+} from 'framer-motion';
 import { useLocale } from 'next-intl';
 import {
-  ArrowLeft,
   ArrowRight,
-  Check,
-  Minus,
-  Plus,
-  ShoppingBag,
-  Store,
+  QrCode,
+  ShieldCheck,
+  Sparkles,
+  MessageCircle,
 } from 'lucide-react';
-import { WhatsAppIcon } from '@/components/icons';
+import { MOT7KM_BRAND, buildWhatsAppUrl } from '@/lib/constants';
+import { getStoredReferral } from '@/lib/referral';
+import LtrNumber from '@/components/landing/ui/LtrNumber';
+import ScrollHorizonDivider from '@/components/landing/ui/ScrollHorizonDivider';
 
 interface LandingHeroProps {
   onExploreClick: () => void;
-  onPlansClick: () => void;
+  onPlansClick?: () => void;
   onStartFreeClick?: () => void;
 }
 
-interface HeroDemoItem {
-  id: string;
-  nameAr: string;
-  nameEn: string;
-  descAr: string;
-  descEn: string;
-  price: number;
-}
+const EASE_OUT_EXPO: [number, number, number, number] = [0.16, 1, 0.3, 1];
 
-const DEMO_ITEMS: HeroDemoItem[] = [
-  {
-    id: 'burger',
-    nameAr: 'سماش برجر كلاسيك',
-    nameEn: 'Classic Smash Burger',
-    descAr: 'شريحتان لحم أنجوس، شيدر، صوص خاص',
-    descEn: 'Double angus beef, aged cheddar & house sauce',
-    price: 165,
-  },
-  {
-    id: 'latte',
-    nameAr: 'سالتد كراميل لاتيه',
-    nameEn: 'Salted Caramel Latte',
-    descAr: 'إسبريسو مزدوج وحليب مبخر وكراميل',
-    descEn: 'Double espresso, steamed milk & sea-salt caramel',
-    price: 85,
-  },
-];
+const TRIAL_MESSAGE_AR =
+  'أهلاً متحكم، عايز أجرب باقة Pro Brand 14 يوم مجاناً لمنيو مطعمي';
+const TRIAL_MESSAGE_EN =
+  'Hello Mot7km, I want to start the 14-day free Pro Brand trial for my restaurant menu';
 
-export function LandingHero({
-  onExploreClick,
-  onStartFreeClick,
-}: LandingHeroProps) {
+const TRUST_ITEMS = [
+  { icon: ShieldCheck, ar: 'بدون بطاقة ائتمانية', en: 'No credit card' },
+  { icon: MessageCircle, ar: '0% عمولة طلبات', en: '0% order fees' },
+  { icon: Sparkles, ar: 'تجهيز مجاني بالـ AI', en: 'Free AI setup' },
+] as const;
+
+export function LandingHero({ onExploreClick, onPlansClick }: LandingHeroProps) {
   const locale = useLocale();
   const isRtl = locale === 'ar';
-  const ArrowIcon = isRtl ? ArrowLeft : ArrowRight;
+  const prefersReducedMotion = useReducedMotion();
 
-  const [quantities, setQuantities] = useState<Record<string, number>>({
-    burger: 2,
-    latte: 1,
-  });
-  const [waPreviewOpen, setWaPreviewOpen] = useState(true);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const rawX = useMotionValue(0);
+  const rawY = useMotionValue(0);
+  const smoothX = useSpring(rawX, { stiffness: 120, damping: 24, mass: 0.5 });
+  const smoothY = useSpring(rawY, { stiffness: 120, damping: 24, mass: 0.5 });
 
-  const totalCount = Object.values(quantities).reduce((a, b) => a + b, 0);
-  const totalAmount = DEMO_ITEMS.reduce(
-    (sum, item) => sum + (quantities[item.id] || 0) * item.price,
-    0
+  const dashX = useTransform(smoothX, [-0.5, 0.5], [-8, 8]);
+  const dashY = useTransform(smoothY, [-0.5, 0.5], [-6, 6]);
+  const dashRotateY = useTransform(smoothX, [-0.5, 0.5], [-3, 3]);
+  const dashRotateX = useTransform(smoothY, [-0.5, 0.5], [2.5, -2.5]);
+  const leftPhoneX = useTransform(smoothX, [-0.5, 0.5], [10, -10]);
+  const leftPhoneY = useTransform(smoothY, [-0.5, 0.5], [-9, 9]);
+  const rightPhoneX = useTransform(smoothX, [-0.5, 0.5], [-10, 10]);
+  const rightPhoneY = useTransform(smoothY, [-0.5, 0.5], [-12, 12]);
+
+  const trialMessage = isRtl ? TRIAL_MESSAGE_AR : TRIAL_MESSAGE_EN;
+  const trialHref = buildWhatsAppUrl(trialMessage);
+
+  const handleTrialClick = useCallback(
+    (event: MouseEvent<HTMLAnchorElement>) => {
+      const refCode = getStoredReferral()?.ref;
+      if (refCode) {
+        event.currentTarget.href = buildWhatsAppUrl(trialMessage, refCode);
+      }
+    },
+    [trialMessage]
   );
 
-  const updateQty = (id: string, delta: number) => {
-    setQuantities((prev) => ({
-      ...prev,
-      [id]: Math.max(0, Math.min(9, (prev[id] || 0) + delta)),
-    }));
-  };
+  const handlePointerMove = useCallback(
+    (event: PointerEvent<HTMLDivElement>) => {
+      if (prefersReducedMotion || event.pointerType === 'touch') return;
+      const el = stageRef.current;
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      rawX.set((event.clientX - rect.left) / rect.width - 0.5);
+      rawY.set((event.clientY - rect.top) / rect.height - 0.5);
+    },
+    [prefersReducedMotion, rawX, rawY]
+  );
+
+  const handlePointerLeave = useCallback(() => {
+    rawX.set(0);
+    rawY.set(0);
+  }, [rawX, rawY]);
 
   return (
     <section
       id="hero"
-      className="relative overflow-hidden bg-(--lp-bg) pt-28 pb-16 sm:pt-32 sm:pb-24"
+      dir={isRtl ? 'rtl' : 'ltr'}
+      ref={stageRef}
+      onPointerMove={handlePointerMove}
+      onPointerLeave={handlePointerLeave}
+      className="relative bg-transparent overflow-x-clip pt-[92px] pb-14 lg:pt-[108px] lg:pb-16 lg:min-h-[100dvh] flex flex-col justify-center"
     >
-      {/* Centered physical backdrop halo (works identically in RTL & LTR) */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 h-80 w-180 max-w-full rounded-full bg-(--lp-accent-soft) opacity-70 blur-[110px]"
-      />
-
-      <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        {/* Centered Apple Editorial Headline Block */}
-        <div className="mx-auto max-w-3xl text-center">
-          <div className="inline-flex flex-wrap items-center justify-center gap-2 rounded-full border border-(--lp-accent-border) bg-(--lp-accent-soft) px-3.5 py-1.5 text-xs font-bold text-(--lp-accent)">
-            <span>{isRtl ? '0% عمولة على الطلبات' : '0% order commission'}</span>
-            <span aria-hidden="true">·</span>
-            <span>{isRtl ? '10 قوالب لكل مجال' : '10 domain templates'}</span>
-            <span aria-hidden="true">·</span>
-            <span>{isRtl ? 'تفعيل خلال 5 دقائق' : 'Live in 5 minutes'}</span>
-          </div>
-
-          <h1 className="mt-6 text-balance text-3xl sm:text-5xl lg:text-6xl font-extrabold leading-[1.12] tracking-tight text-(--lp-ink)">
-            {isRtl ? (
-              <>
-                منيو واحد. طلبات أسرع.
-                <br />
-                <span className="text-(--lp-accent)">مبيعات أكثر اليوم.</span>
-              </>
-            ) : (
-              <>
-                One smart menu. Faster orders.
-                <br />
-                <span className="text-(--lp-accent)">More sales today.</span>
-              </>
-            )}
-          </h1>
-
-          <p className="mx-auto mt-5 max-w-2xl text-pretty text-base sm:text-lg leading-relaxed text-(--lp-ink-secondary)">
-            {isRtl ? (
-              <>
-                منيو <bdi>QR</bdi> يفتح في متصفح الضيف خلال أقل من ثانية بدون تحميل تطبيق. استقبل طلبات الصالة والديليفري مباشرة على واتساب، فعّل عروض <bdi>Happy Hour</bdi> تلقائياً، وضاعف تقييماتك على <bdi>Google Maps</bdi>.
-              </>
-            ) : (
-              'An instant browser QR menu with zero app downloads. Receive structured dine-in and delivery orders directly on WhatsApp, schedule Happy Hour offers, and grow your Google Maps reviews.'
-            )}
-          </p>
-
-          {/* Primary & Secondary Apple Pill CTAs */}
-          <div className="mt-8 flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3">
+      <div className="mx-auto w-full max-w-(--container-max) px-4 sm:px-6 lg:px-8 my-auto">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 xl:gap-12 items-center">
+          {/* START COLUMN (5 cols on desktop, centered on mobile/tablet) */}
+          <div className="lg:col-span-5 flex flex-col items-center lg:items-start text-center lg:text-start">
+            {/* Founding 30 Champagne Gold Pill */}
             <button
               type="button"
-              onClick={() => (onStartFreeClick ? onStartFreeClick() : onExploreClick())}
-              className="focus-ring inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-(--lp-primary) hover:bg-(--lp-primary-hover) px-7 text-sm sm:text-base font-bold text-(--lp-on-primary) shadow-sm transition-transform duration-150 active:scale-[0.96] cursor-pointer"
+              onClick={() => {
+                if (onPlansClick) onPlansClick();
+                else document.getElementById('plans')?.scrollIntoView({ behavior: 'smooth' });
+              }}
+              className="group relative overflow-hidden inline-flex items-center gap-2 rounded-full bg-white/3.5 hover:bg-white/6.5 border border-white/10 hover:border-(--founding-gold)/40 px-3.5 py-1.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.10)] transition-all duration-200 mb-5 cursor-pointer"
             >
-              <span>{isRtl ? 'أنشئ المنيو الخاص بك مجاناً' : 'Create Your Free Menu'}</span>
-              <ArrowIcon size={17} strokeWidth={2.25} />
+              <span
+                aria-hidden="true"
+                className="w-1.5 h-1.5 rounded-full bg-(--founding-gold) shadow-[0_0_8px_rgba(243,217,139,0.75)] shrink-0"
+              />
+              <span className="text-xs font-medium text-(--text-secondary)">
+                {isRtl ? (
+                  <>
+                    <span
+                      dir="ltr"
+                      className="font-latin font-bold text-(--founding-gold) inline-block [unicode-bidi:isolate]"
+                    >
+                      Founding 30
+                    </span>
+                    <span className="mx-1.5 opacity-35" aria-hidden="true">•</span>
+                    خصم <LtrNumber variant="display" className="font-bold text-white">30%</LtrNumber> لأول{' '}
+                    <LtrNumber variant="display" className="font-bold text-white">30</LtrNumber> مطعم
+                  </>
+                ) : (
+                  <>
+                    <span className="font-bold text-(--founding-gold)">Founding 30</span>
+                    <span className="mx-1.5 opacity-35" aria-hidden="true">•</span>
+                    Locked <span className="font-bold text-white">30% off</span> for first 30 venues
+                  </>
+                )}
+              </span>
+              <ArrowRight
+                size={12}
+                aria-hidden="true"
+                className="text-(--text-muted) group-hover:text-(--founding-gold) rtl:rotate-180 transition-transform shrink-0"
+              />
             </button>
 
-            <button
-              type="button"
-              onClick={onExploreClick}
-              className="focus-ring inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-(--lp-border-strong) bg-(--lp-surface) hover:bg-(--lp-bg-alt) px-6 text-sm sm:text-base font-semibold text-(--lp-ink) transition-colors duration-150 active:scale-[0.96] cursor-pointer"
+            {/* Bug-proof Solid Arctic Metallic H1 (instant paint, zero opacity delay) */}
+            <h1
+              className={`font-display font-extrabold text-[clamp(1.85rem,4vw,3.1rem)] heading-metallic mb-4 lg:mb-5 ${
+                isRtl ? 'leading-[1.24] tracking-normal' : 'leading-[1.1] tracking-[-0.028em]'
+              }`}
             >
-              <Store size={17} strokeWidth={1.9} className="text-(--lp-accent)" />
-              <span>{isRtl ? 'تصفح قوائم حية' : 'Browse Live Menus'}</span>
-            </button>
+              {isRtl ? (
+                <>
+                  حوّل منيو مطعمك الورقي
+                  <br />
+                  لمنيو{' '}
+                  <span dir="ltr" className="inline-block [unicode-bidi:isolate]">
+                    QR
+                  </span>{' '}
+                  ذكي <span className="text-accent-sky whitespace-nowrap">في 3 دقايق</span>
+                </>
+              ) : (
+                <>
+                  Turn your paper menu
+                  <br />
+                  into a branded QR menu{' '}
+                  <span className="text-accent-sky whitespace-nowrap">in 3 minutes</span>
+                </>
+              )}
+            </h1>
+
+            <p className="text-sm sm:text-base text-(--text-secondary) leading-[1.7] max-w-[50ch] mb-6 lg:mb-7">
+              {isRtl ? (
+                <>
+                  استيراد فوري بالذكاء الاصطناعي بألوان اللوجو، تعديل أسعار جماعي بضغطة مع تراجع خلال{' '}
+                  <LtrNumber variant="display" className="text-white font-semibold">24</LtrNumber> ساعة،
+                  وطلبات واتساب مباشرة بـ{' '}
+                  <LtrNumber variant="display" className="text-white font-semibold">0%</LtrNumber> عمولة — بدون تطبيق للعميل.
+                </>
+              ) : (
+                'Instant AI menu import matched to your logo, one-click bulk price updates with 24h undo, and direct 0% commission WhatsApp orders — zero app needed.'
+              )}
+            </p>
+
+            {/* Primary WhatsApp CTA + Scroll to Live Partner Menus */}
+            <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-3 w-full sm:w-auto mb-6">
+              <a
+                href={trialHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={handleTrialClick}
+                className="w-full sm:w-auto min-h-[48px] px-6 sm:px-7 rounded-xl btn-primary btn-shimmer font-display font-bold text-sm sm:text-[15px] inline-flex items-center justify-center gap-2 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--mot7km-glow)"
+              >
+                <span>{isRtl ? 'جرّب 14 يوم مجاناً' : 'Start 14-Day Free Trial'}</span>
+                <ArrowRight size={15} aria-hidden="true" className="rtl:rotate-180 shrink-0" />
+              </a>
+
+              <button
+                type="button"
+                onClick={onExploreClick}
+                className="w-full sm:w-auto min-h-[48px] px-5 sm:px-6 rounded-xl btn-secondary font-display font-semibold text-sm sm:text-[15px] inline-flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--mot7km-glow)"
+              >
+                <QrCode size={15} className="text-(--mot7km-glow) shrink-0" aria-hidden="true" />
+                <span>{isRtl ? 'تصفّح المنيوهات الحيّة' : 'Browse Live Menus'}</span>
+              </button>
+            </div>
+
+            {/* Quiet Trust Strip */}
+            <div className="w-full pt-4 border-t border-white/7 flex flex-wrap items-center justify-center lg:justify-start gap-x-5 gap-y-2 text-xs text-(--text-muted)">
+              {TRUST_ITEMS.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <span key={item.en} className="inline-flex items-center gap-1.5">
+                    <Icon size={13.5} className="text-(--teal-soft) shrink-0" aria-hidden="true" />
+                    <span>{isRtl ? item.ar : item.en}</span>
+                  </span>
+                );
+              })}
+            </div>
           </div>
 
-          {/* Commercial Proof Line */}
-          <div className="mt-6 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs sm:text-sm font-semibold text-(--lp-ink-secondary)">
-            <span className="inline-flex items-center gap-1.5">
-              <Check size={15} strokeWidth={2.5} className="text-(--lp-success)" />
-              <span>{isRtl ? 'بدون بطاقة ائتمان للبدء' : 'No credit card required'}</span>
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <Check size={15} strokeWidth={2.5} className="text-(--lp-success)" />
-              <span>{isRtl ? 'تعديل الأسعار وإخفاء الأصناف لحظياً' : 'Instant price & stock updates'}</span>
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <Check size={15} strokeWidth={2.5} className="text-(--lp-success)" />
-              <span>{isRtl ? 'يعمل على أي هاتف بدون تطبيق' : 'Works on any phone browser'}</span>
-            </span>
-          </div>
-        </div>
+          {/* END COLUMN (7 cols): Hardware Showcase Stage */}
+          <div className="lg:col-span-7 relative">
+            {/* Mobile (< 640px): Dedicated Phone-Pair Image */}
+            <div className="relative sm:hidden w-full max-w-[340px] mx-auto">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -inset-4 z-0"
+                style={{
+                  background:
+                    'radial-gradient(ellipse 72% 60% at 50% 48%, rgba(24,138,194,0.28) 0%, rgba(16,107,163,0.10) 48%, transparent 76%)',
+                }}
+              />
+              <Image
+                src="/hero-mobile-pair.webp"
+                alt={
+                  isRtl
+                    ? 'منيو QR للعميل وتطبيق مالك المطعم من متحكم'
+                    : `${MOT7KM_BRAND.nameEn} customer QR menu and owner app preview`
+                }
+                width={1080}
+                height={960}
+                loading="eager"
+                fetchPriority="high"
+                sizes="340px"
+                className="relative z-10 w-full h-auto drop-shadow-[0_24px_50px_rgba(2,6,23,0.9)]"
+              />
+            </div>
 
-        {/* Flagship Live Interactive Product Stage: Guest Menu -> Instant WhatsApp Order */}
-        <div className="mx-auto mt-12 sm:mt-14 max-w-4xl">
-          <div className="rounded-[28px] border border-(--lp-border) bg-(--lp-bg-alt) p-3 sm:p-4 shadow-(--lp-shadow-stage)">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-4 items-stretch">
-              {/* Pane 1: Interactive Guest Menu (Concentric radius: 28 - 12 = 16px -> rounded-2xl) */}
-              <div className="lg:col-span-7 flex flex-col justify-between rounded-2xl border border-(--lp-border) bg-(--lp-surface) p-4 sm:p-5">
-                <div>
-                  <div className="flex items-center justify-between gap-3 border-b border-(--lp-border) pb-3.5">
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-(--lp-accent-soft) text-sm font-extrabold text-(--lp-accent)">
-                        {isRtl ? 'ن' : 'N'}
-                      </div>
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-bold text-(--lp-ink)">
-                          {isRtl ? 'كافيه ومطعم النخبة' : 'Al-Nokhba Cafe & Kitchen'}
-                        </p>
-                        <p className="mt-0.5 flex items-center gap-1.5 text-xs font-medium text-(--lp-ink-secondary)">
-                          <span className="h-2 w-2 rounded-full bg-(--lp-success)" aria-hidden="true" />
-                          <span>{isRtl ? 'مفتوح الآن · ترابيزة 7' : 'Open now · Table 7'}</span>
-                        </p>
-                      </div>
-                    </div>
-                    <span className="rounded-lg border border-(--lp-border) bg-(--lp-bg-alt) px-2.5 py-1 text-xs font-bold text-(--lp-ink-secondary)">
-                      {isRtl ? 'تجربة حية' : 'Live Demo'}
-                    </span>
-                  </div>
+            {/* Tablet & Desktop (>= 640px): 3-Layer Depth Stage */}
+            <div
+              className="hidden sm:block relative w-full max-w-[66rem] mx-auto pt-2 pb-12 xl:pb-16"
+              style={{ perspective: '1400px' }}
+            >
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -inset-8 z-0"
+                style={{
+                  background:
+                    'radial-gradient(ellipse 68% 58% at 52% 44%, rgba(24,138,194,0.28) 0%, rgba(16,107,163,0.11) 44%, transparent 74%), radial-gradient(ellipse 42% 42% at 22% 72%, rgba(20,184,166,0.14) 0%, transparent 70%)',
+                }}
+              />
 
-                  {/* Interactive Items with real +/- controls */}
-                  <div className="mt-3.5 space-y-2.5">
-                    {DEMO_ITEMS.map((item) => {
-                      const qty = quantities[item.id] || 0;
-                      const itemName = isRtl ? item.nameAr : item.nameEn;
-                      return (
-                        <div
-                          key={item.id}
-                          className="flex items-center justify-between gap-3 rounded-xl border border-(--lp-border) bg-(--lp-bg-alt) p-3"
-                        >
-                          <div className="min-w-0 flex-1">
-                            <p className="truncate text-sm font-bold text-(--lp-ink)">
-                              {itemName}
-                            </p>
-                            <p className="mt-0.5 truncate text-xs text-(--lp-ink-secondary)">
-                              {isRtl ? item.descAr : item.descEn}
-                            </p>
-                            <p className="mt-1 text-xs font-extrabold text-(--lp-accent) tabular-nums">
-                              {item.price} {isRtl ? 'ج.م' : 'EGP'}
-                            </p>
-                          </div>
+              <motion.div
+                style={
+                  prefersReducedMotion
+                    ? undefined
+                    : { x: dashX, y: dashY, rotateX: dashRotateX, rotateY: dashRotateY }
+                }
+                className="relative z-10 w-[82%] lg:w-[78%] mx-auto"
+              >
+                <Image
+                  src="/hero-admin-dashboard.webp"
+                  alt={
+                    isRtl
+                      ? 'لوحة تحكم متحكم لإدارة منيو مطعمك والأسعار والتقارير'
+                      : 'Mot7km cloud admin dashboard for menu and price control'
+                  }
+                  width={1280}
+                  height={800}
+                  loading="eager"
+                  fetchPriority="high"
+                  sizes="(max-width: 1023px) 78vw, (max-width: 1439px) 48vw, 960px"
+                  className="w-full h-auto drop-shadow-[0_32px_70px_rgba(2,6,23,0.92)]"
+                />
+              </motion.div>
 
-                          {qty > 0 ? (
-                            <div className="inline-flex items-center gap-1.5 shrink-0">
-                              <button
-                                type="button"
-                                onClick={() => updateQty(item.id, -1)}
-                                aria-label={
-                                  isRtl ? `تقليل كمية ${itemName}` : `Decrease ${itemName} quantity`
-                                }
-                                className="focus-ring inline-flex h-10 w-10 items-center justify-center rounded-xl border border-(--lp-border-strong) bg-(--lp-surface) text-(--lp-ink) hover:bg-(--lp-bg-alt) active:scale-[0.96] transition-transform cursor-pointer"
-                              >
-                                <Minus size={15} strokeWidth={2.25} />
-                              </button>
-                              <span className="w-6 text-center text-sm font-extrabold text-(--lp-ink) tabular-nums">
-                                {qty}
-                              </span>
-                              <button
-                                type="button"
-                                onClick={() => updateQty(item.id, 1)}
-                                aria-label={
-                                  isRtl ? `زيادة كمية ${itemName}` : `Increase ${itemName} quantity`
-                                }
-                                className="focus-ring inline-flex h-10 w-10 items-center justify-center rounded-xl bg-(--lp-primary) hover:bg-(--lp-primary-hover) text-(--lp-on-primary) active:scale-[0.96] transition-transform cursor-pointer"
-                              >
-                                <Plus size={15} strokeWidth={2.25} />
-                              </button>
-                            </div>
-                          ) : (
-                            <button
-                              type="button"
-                              onClick={() => updateQty(item.id, 1)}
-                              className="focus-ring inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl border border-(--lp-accent-border) bg-(--lp-accent-soft) px-3.5 text-xs font-bold text-(--lp-accent) hover:bg-(--lp-primary) hover:text-(--lp-on-primary) transition-colors cursor-pointer"
-                            >
-                              <Plus size={14} strokeWidth={2.25} />
-                              <span>{isRtl ? 'أضف' : 'Add'}</span>
-                            </button>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
+              <motion.div
+                style={prefersReducedMotion ? undefined : { x: leftPhoneX, y: leftPhoneY }}
+                className="absolute bottom-0 start-0 w-[23%] max-w-[14.5rem] z-20"
+              >
+                <Image
+                  src="/templates/tpl-cafe.webp"
+                  alt={isRtl ? 'منيو QR التفاعلي للعميل على الموبايل' : 'Customer live mobile QR menu'}
+                  width={600}
+                  height={1200}
+                  loading="eager"
+                  sizes="(max-width: 1439px) 14vw, 280px"
+                  className="w-full h-auto drop-shadow-[0_28px_55px_rgba(2,6,23,0.96)]"
+                />
+              </motion.div>
 
-                {/* Real Clickable WhatsApp Cart Action */}
-                <button
-                  type="button"
-                  onClick={() => setWaPreviewOpen(true)}
-                  disabled={totalCount === 0}
-                  className="focus-ring mt-4 flex min-h-12 w-full items-center justify-between gap-3 rounded-xl bg-(--lp-success) hover:bg-(--lp-success-hover) px-4 text-sm font-bold text-(--lp-on-success) transition-transform duration-150 active:scale-[0.98] disabled:opacity-50 cursor-pointer"
-                >
-                  <span className="inline-flex items-center gap-2 tabular-nums">
-                    <ShoppingBag size={16} strokeWidth={2} />
-                    <span>
-                      {isRtl
-                        ? `السلة (${totalCount}) · ${totalAmount.toLocaleString()} ج.م`
-                        : `Cart (${totalCount}) · ${totalAmount.toLocaleString()} EGP`}
-                    </span>
-                  </span>
-                  <span className="inline-flex items-center gap-1.5 rounded-lg bg-black/15 px-2.5 py-1 text-xs font-bold">
-                    <WhatsAppIcon size={14} />
-                    <span>{isRtl ? 'عرض رسالة واتساب' : 'Preview WhatsApp'}</span>
-                  </span>
-                </button>
-              </div>
+              <motion.div
+                style={prefersReducedMotion ? undefined : { x: rightPhoneX, y: rightPhoneY }}
+                className="absolute bottom-0 end-0 w-[21.5%] max-w-[13.5rem] z-20"
+              >
+                <Image
+                  src="/templates/app-dashboard.webp"
+                  alt={isRtl ? 'تطبيق مالك المطعم لمتابعة المنيو' : 'Mot7km owner mobile app'}
+                  width={600}
+                  height={1200}
+                  loading="eager"
+                  sizes="(max-width: 1439px) 13vw, 260px"
+                  className="w-full h-auto drop-shadow-[0_28px_55px_rgba(2,6,23,0.96)]"
+                />
+              </motion.div>
 
-              {/* Pane 2: Live Formatted WhatsApp Cashier Ticket */}
-              <div className="lg:col-span-5 flex flex-col justify-between rounded-2xl border border-(--lp-border) bg-(--lp-surface) p-4 sm:p-5">
-                <div>
-                  <div className="flex items-center justify-between gap-2 pb-3 border-b border-(--lp-border)">
-                    <span className="inline-flex items-center gap-1.5 text-xs font-bold text-(--lp-success-ink) rounded-full bg-(--lp-success-soft) border border-(--lp-success-border) px-2.5 py-1">
-                      <WhatsAppIcon size={13} />
-                      <span>{isRtl ? 'تصل لواتساب الكاشير هكذا' : 'Arrives on Cashier WhatsApp'}</span>
-                    </span>
-                    <span className="text-xs font-bold text-(--lp-ink-muted) tabular-nums">
-                      0% Fee
-                    </span>
-                  </div>
-
-                  {waPreviewOpen && totalCount > 0 ? (
-                    <div className="mt-3.5 rounded-xl border border-(--lp-success-border) bg-(--lp-success-soft) p-3.5 text-xs sm:text-sm space-y-2 text-(--lp-ink)">
-                      <p className="font-bold text-(--lp-success-ink)">
-                        {isRtl ? 'طلب صالة جديد — ترابيزة 7' : 'New Dine-In Order — Table 7'}
-                      </p>
-                      <ul className="space-y-1 text-xs text-(--lp-ink-secondary) tabular-nums">
-                        {DEMO_ITEMS.filter((item) => (quantities[item.id] || 0) > 0).map((item) => {
-                          const q = quantities[item.id];
-                          return (
-                            <li key={item.id} className="flex items-center justify-between gap-2">
-                              <span className="truncate">
-                                {q}× {isRtl ? item.nameAr : item.nameEn}
-                              </span>
-                              <span className="font-bold text-(--lp-ink) shrink-0">
-                                {(q * item.price).toLocaleString()} {isRtl ? 'ج.م' : 'EGP'}
-                              </span>
-                            </li>
-                          );
-                        })}
-                      </ul>
-                      <div className="flex items-center justify-between border-t border-(--lp-success-border) pt-2 text-xs font-extrabold text-(--lp-ink) tabular-nums">
-                        <span>{isRtl ? 'الإجمالي (عمولة متحكم: 0 ج.م)' : 'Total (Mot7km fee: 0 EGP)'}</span>
-                        <span className="text-(--lp-success-ink)">
-                          {totalAmount.toLocaleString()} {isRtl ? 'ج.م' : 'EGP'}
-                        </span>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="mt-4 rounded-xl border border-dashed border-(--lp-border-strong) p-5 text-center text-xs text-(--lp-ink-secondary)">
-                      {isRtl
-                        ? 'أضف صنفاً من القائمة لتشاهد رسالة الطلب المرتبة على واتساب.'
-                        : 'Add an item from the menu to preview the live WhatsApp order message.'}
-                    </div>
-                  )}
-                </div>
-
-                {/* Instant Value Comparison Footnote */}
-                <div className="mt-4 grid grid-cols-3 gap-2 border-t border-(--lp-border) pt-3.5 text-center">
-                  <div>
-                    <p className="text-base font-extrabold text-(--lp-ink) tabular-nums">0%</p>
-                    <p className="text-xs text-(--lp-ink-secondary)">{isRtl ? 'عمولة' : 'Fee'}</p>
-                  </div>
-                  <div>
-                    <p className="text-base font-extrabold text-(--lp-ink) tabular-nums">
-                      {isRtl ? '< 0.3ث' : '< 0.3s'}
-                    </p>
-                    <p className="text-xs text-(--lp-ink-secondary)">{isRtl ? 'الفتح' : 'Load'}</p>
-                  </div>
-                  <div>
-                    <p className="text-base font-extrabold text-(--lp-ink) tabular-nums">
-                      {isRtl ? '5 د' : '5m'}
-                    </p>
-                    <p className="text-xs text-(--lp-ink-secondary)">{isRtl ? 'التفعيل' : 'Setup'}</p>
-                  </div>
-                </div>
+              {/* Grounded Horizon Floor Beam */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute bottom-0 left-1/2 -translate-x-1/2 w-[88%] z-0 flex flex-col items-center"
+              >
+                <div className="w-[82%] h-10 -mb-5 rounded-full blur-xl bg-[#188AC2]/18" />
+                <motion.div
+                  initial={prefersReducedMotion ? false : { scaleX: 0, opacity: 0 }}
+                  animate={{ scaleX: 1, opacity: 1 }}
+                  transition={{ duration: 0.9, delay: 0.25, ease: EASE_OUT_EXPO }}
+                  className="h-px w-full bg-linear-to-r from-transparent via-[#38BDF8]/65 to-transparent shadow-[0_0_18px_rgba(56,189,248,0.55)] origin-center"
+                />
               </div>
             </div>
           </div>
         </div>
       </div>
+
+      <ScrollHorizonDivider />
     </section>
   );
 }
