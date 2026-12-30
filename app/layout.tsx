@@ -1,6 +1,13 @@
+import {
+  Alexandria,
+  IBM_Plex_Sans_Arabic,
+  Plus_Jakarta_Sans,
+  JetBrains_Mono,
+  Roboto,
+  Cairo,
+} from 'next/font/google';
 import './globals.css';
 import { getLocale } from 'next-intl/server';
-import { Roboto, Cairo } from 'next/font/google';
 
 const roboto = Roboto({
   subsets: ['latin'],
@@ -14,10 +21,39 @@ const cairo = Cairo({
   variable: '--font-cairo',
 });
 
+// Mot7km Obsidian Landing 4-font stack (scoped to .mot7km-obsidian; tenant menus keep Cairo/Roboto)
+const alexandria = Alexandria({
+  subsets: ['arabic', 'latin'],
+  weight: ['600', '700', '800'],
+  display: 'swap',
+  variable: '--font-alexandria',
+});
+
+const ibmPlexArabic = IBM_Plex_Sans_Arabic({
+  subsets: ['arabic', 'latin'],
+  weight: ['400', '500', '600', '700'],
+  display: 'swap',
+  variable: '--font-ibm-arabic',
+});
+
+const plusJakarta = Plus_Jakarta_Sans({
+  subsets: ['latin'],
+  weight: ['500', '600', '700', '800'],
+  display: 'swap',
+  variable: '--font-jakarta',
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ['latin'],
+  weight: ['500', '600', '700'],
+  display: 'swap',
+  variable: '--font-jetbrains',
+});
+
 /**
  * Single root layout defining <html> and <body> once for the entire app.
- * Uses variable Cairo and Roboto faces so all typographic weights render natively
- * without faux-bold synthesis, and resolves the active locale for SSR lang/dir.
+ * Tenant QR menus continue using Cairo/Roboto with Light/Dark theme tokens;
+ * Landing pages opt into Dark Obsidian Luxury via `.mot7km-obsidian`.
  */
 export default async function RootLayout({
   children,
@@ -36,7 +72,7 @@ export default async function RootLayout({
     <html
       lang={locale}
       dir={isRTL ? 'rtl' : 'ltr'}
-      className={`min-h-full antialiased ${roboto.variable} ${cairo.variable}`}
+      className={`min-h-full antialiased ${roboto.variable} ${cairo.variable} ${alexandria.variable} ${ibmPlexArabic.variable} ${plusJakarta.variable} ${jetbrainsMono.variable}`}
       suppressHydrationWarning
     >
       <head>
