@@ -30,7 +30,7 @@ export async function generateMetadata({ params }: BusinessProductPageProps): Pr
       store.header?.coverUrl ||
       store.header?.backGroundImage ||
       logoUrl ||
-      '/assets/logo/mot7km_logo%20(2).png';
+      (isWhiteLabel ? undefined : '/og/og-home.png');
     const iconUrl = logoUrl
       ? `/api/tenant-icon?businessName=${encodeURIComponent(decodedBusinessName)}`
       : '/default-icon.png';

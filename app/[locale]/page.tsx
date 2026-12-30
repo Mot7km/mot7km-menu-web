@@ -11,37 +11,44 @@ export async function generateMetadata({
   const { locale } = await params;
   const isAr = locale === 'ar';
   const title = isAr
-    ? 'مُتحكّم (MOT7KM) — نظام المنيو الرقمي الذكي للمطاعم والكافيهات'
-    : 'MOT7KM — Smart QR Digital Menus for Restaurants & Cafes';
+    ? 'متحكم (Mot7km) — منيو QR ذكي للمطاعم والكافيهات في مصر'
+    : 'Mot7km — Smart QR Digital Menus for Restaurants & Cafes';
   const description = isAr
-    ? 'اعمل منيو مطعمك أو مقهاك مجاناً خلال دقائق مع طلبات واتساب، عروض Happy Hour، ومضاعفة تقييمات Google Maps.'
-    : 'Launch your digital restaurant menu in minutes with WhatsApp ordering, Happy Hour sliders, and Google Maps review boost.';
-  const canonical = `${landingUrl}/${locale}`;
+    ? 'حوّل منيو مطعمك أو كافيهك الورقي لمنيو QR ذكي بألوان اللوجو بالذكاء الاصطناعي مع تعديل أسعار جماعي وطلبات واتساب بـ 0% عمولة.'
+    : 'Convert your paper menu into a logo-matched AI QR menu with bulk pricing, 24h undo, and 0% commission WhatsApp orders.';
+  const canonical = landingUrl;
+  const ogImageUrl = `${landingUrl}/og/og-home.png`;
 
   return {
     title: { absolute: title },
     description,
     alternates: {
       canonical,
-      languages: {
-        ar: `${landingUrl}/ar`,
-        en: `${landingUrl}/en`,
-      },
     },
     openGraph: {
       title,
       description,
       url: canonical,
-      siteName: 'MOT7KM',
+      siteName: isAr ? 'متحكم (Mot7km)' : 'Mot7km',
       locale: isAr ? 'ar_EG' : 'en_US',
+      alternateLocale: [isAr ? 'en_US' : 'ar_EG'],
       type: 'website',
-      images: [{ url: '/assets/logo/mot7km_logo%20(2).png', alt: 'MOT7KM' }],
+      images: [
+        {
+          url: ogImageUrl,
+          width: 1200,
+          height: 630,
+          alt: isAr
+            ? 'متحكم — منيو QR ذكي للمطاعم والكافيهات'
+            : 'Mot7km — Smart QR Digital Menus for Restaurants & Cafes',
+        },
+      ],
     },
     twitter: {
       card: 'summary_large_image',
       title,
       description,
-      images: ['/assets/logo/mot7km_logo%20(2).png'],
+      images: [ogImageUrl],
     },
   };
 }
