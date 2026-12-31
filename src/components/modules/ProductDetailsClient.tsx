@@ -220,7 +220,9 @@ export function ProductDetailsClient({ id }: ProductDetailsClientProps) {
             src={product.image}
             alt={product.name}
             fill
-            priority
+            sizes="100vw"
+            loading="eager"
+            fetchPriority="high"
             className="object-cover"
           />
         )}

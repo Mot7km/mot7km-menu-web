@@ -6,9 +6,12 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { Star, ShoppingBag, Check, SlidersHorizontal, UtensilsCrossed } from 'lucide-react';
 import { useTranslations, useLocale } from 'next-intl';
-import { Product } from '@/data/menu';
+import { Product, formatCurrencyPrice, parseNumericPrice } from '@/data/menu';
 import { useBusinessRoute } from '@/hooks/useLocale';
 import { useAddToCart } from '@/store/hooks';
+import { useStore } from '@/store/storeHooks';
+import { useMenuActions } from '@/templates/shared/MenuActionsContext';
+import { getDiscountPercent } from '@/templates/shared/templateHelpers';
 
 const QuickCustomizeModal = dynamic(
   () => import('@/components/cart/QuickCustomizeModal').then((m) => m.QuickCustomizeModal),
@@ -22,7 +25,7 @@ interface HorizontalProductCardProps {
 
 export const HorizontalProductCard = memo(function HorizontalProductCard({
   product,
-  priority = false,
+  priority: eagerLoad = false,
 }: HorizontalProductCardProps) {
   const t = useTranslations();
   const locale = useLocale();
@@ -30,6 +33,8 @@ export const HorizontalProductCard = memo(function HorizontalProductCard({
   const { getPath } = useBusinessRoute();
   const href = getPath(product.id);
   const addToCart = useAddToCart();
+  const { currencyLabel } = useStore();
+  const { previewMode, onOpenProduct, onQuickCustomize } = useMenuActions();
   const [justAdded, setJustAdded] = useState(false);
   const [showCustomize, setShowCustomize] = useState(false);
   const timeoutRef = useRef<NodeJS.Timeout | null>(null);
@@ -47,6 +52,8 @@ export const HorizontalProductCard = memo(function HorizontalProductCard({
   const reviewCount = product.reviews?.length || 0;
   const ratingNum = parseFloat(product.rating || '0');
   const hasRating = !isNaN(ratingNum) && ratingNum > 0;
+  const numericPrice = parseNumericPrice(product.price);
+  const discount = getDiscountPercent(numericPrice, product.compareAtPrice);
 
   const handleQuickAdd = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -54,7 +61,8 @@ export const HorizontalProductCard = memo(function HorizontalProductCard({
     if (!isAvailable || justAdded) return;
 
     if (hasOptions) {
-      setShowCustomize(true);
+      if (onQuickCustomize) onQuickCustomize(product);
+      else setShowCustomize(true);
       return;
     }
 
@@ -84,6 +92,12 @@ export const HorizontalProductCard = memo(function HorizontalProductCard({
         {/* ── Full Card Clickable Overlay (keyboard accessible) ── */}
         <Link
           href={href}
+          onClick={(e) => {
+            if (previewMode && onOpenProduct) {
+              e.preventDefault();
+              onOpenProduct(product.id);
+            }
+          }}
           className="focus-ring absolute inset-0 z-0 rounded-2xl"
           style={{ touchAction: 'manipulation' }}
           aria-label={product.name}
@@ -100,9 +114,8 @@ export const HorizontalProductCard = memo(function HorizontalProductCard({
                 src={product.image}
                 alt={product.name}
                 fill
-                priority={priority}
-                fetchPriority={priority ? 'high' : undefined}
-                loading={priority ? undefined : 'lazy'}
+                fetchPriority={eagerLoad ? 'high' : undefined}
+                loading={eagerLoad ? 'eager' : 'lazy'}
                 sizes="(max-width: 400px) 96px, (max-width: 640px) 112px, (max-width: 768px) 144px, 160px"
                 className="object-cover md:group-hover:scale-105 transition-transform duration-300 ease-out"
               />
@@ -179,13 +192,15 @@ export const HorizontalProductCard = memo(function HorizontalProductCard({
               flex items-center justify-between gap-1.5 sm:gap-2
               border-t border-(--color-border)/50"
           >
-            <div className="flex flex-col min-w-0">
-              <span className="text-[10px] sm:text-[11px] font-medium uppercase tracking-wider text-(--color-text-muted)">
-                {t('productCard.price')}
-              </span>
-              <span className="font-extrabold text-sm sm:text-base md:text-lg text-(--color-text-primary) truncate">
+            <div className="flex items-baseline gap-1.5 min-w-0">
+              <span className="font-extrabold text-sm sm:text-base md:text-lg tabular-nums text-(--color-text-primary) truncate">
                 {product.price}
               </span>
+              {discount !== null && product.compareAtPrice && (
+                <span className="text-xs line-through tabular-nums text-(--color-text-muted) truncate">
+                  {formatCurrencyPrice(product.compareAtPrice, currencyLabel)}
+                </span>
+              )}
             </div>
 
             {isAvailable && (
@@ -194,7 +209,7 @@ export const HorizontalProductCard = memo(function HorizontalProductCard({
                   type="button"
                   onClick={handleQuickAdd}
                   className="focus-ring pointer-events-auto shrink-0
-                    min-h-10 min-w-10
+                    min-h-11 min-w-11
                     px-3 sm:px-3.5 py-1.5 rounded-full
                     inline-flex items-center justify-center gap-1.5
                     text-xs sm:text-sm font-bold
@@ -217,7 +232,7 @@ export const HorizontalProductCard = memo(function HorizontalProductCard({
                   onClick={handleQuickAdd}
                   type="button"
                   className={`focus-ring pointer-events-auto shrink-0
-                    min-h-10 min-w-10
+                    min-h-11 min-w-11
                     px-3 sm:px-3.5 py-1.5 rounded-full
                     inline-flex items-center justify-center gap-1.5
                     text-xs sm:text-sm font-bold

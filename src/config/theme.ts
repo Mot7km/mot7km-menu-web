@@ -304,15 +304,28 @@ export function derivePalettesFrom3Colors(
 ): ThemePalettes {
   const [primary, secondary, accent] = normalizeThemePalette(colors);
 
-  const lightBackground = mixHex(secondary, "#FFFFFF", 0.94);
+  const lightBackground = mixHex(secondary, "#F8FAFC", 0.94);
   const lightSurface = "#FFFFFF";
-  const lightSurfaceSubtle = mixHex(secondary, "#FFFFFF", 0.96);
-  const lightText = contrastText(lightBackground) === "#000000" ? mixHex(primary, "#000000", 0.85) : "#FFFFFF";
+  const lightSurfaceSubtle = mixHex(secondary, "#F1F5F9", 0.92);
+  const lightText =
+    contrastText(lightBackground) === "#0F172A"
+      ? mixHex(primary, "#0F172A", 0.88)
+      : "#FFFFFF";
+  const lightTextSecondary =
+    contrastText(lightBackground) === "#0F172A"
+      ? mixHex(primary, "#475569", 0.86)
+      : "#CBD5E1";
 
-  const darkBackground = mixHex(primary, "#000000", 0.9);
-  const darkSurface = mixHex(primary, "#000000", 0.78);
-  const darkSurfaceSubtle = mixHex(secondary, darkSurface, 0.82);
+  const darkBackground = mixHex("#0B0F19", primary, 0.08);
+  const darkSurface = mixHex("#141C2B", primary, 0.1);
+  const darkSurfaceSubtle = mixHex("#1E293B", secondary, 0.14);
   const darkText = "#F8FAFC";
+
+  const rawDarkPrimary = adjustHex(primary, 12);
+  const safeDarkPrimary =
+    contrast(rawDarkPrimary, darkSurface) >= 3.2
+      ? rawDarkPrimary
+      : mixHex(rawDarkPrimary, "#FFFFFF", 0.3);
 
   const light: ResolvedColorPalette = {
     primary,
@@ -323,22 +336,22 @@ export function derivePalettesFrom3Colors(
     surface: lightSurface,
     surfaceSubtle: lightSurfaceSubtle,
     textPrimary: lightText,
-    textSecondary: mixHex(lightText, secondary, 0.35),
-    border: withAlpha(primary, 0.14),
+    textSecondary: lightTextSecondary,
+    border: withAlpha(primary, 0.15),
     accent,
   };
 
   const dark: ResolvedColorPalette = {
-    primary: adjustHex(primary, 8),
-    onPrimary: contrastText(adjustHex(primary, 8)),
+    primary: safeDarkPrimary,
+    onPrimary: contrastText(safeDarkPrimary),
     secondary: adjustHex(secondary, 10),
     onSecondary: contrastText(adjustHex(secondary, 10)),
     background: darkBackground,
     surface: darkSurface,
     surfaceSubtle: darkSurfaceSubtle,
     textPrimary: darkText,
-    textSecondary: mixHex(darkText, secondary, 0.3),
-    border: withAlpha(secondary, 0.22),
+    textSecondary: "#CBD5E1",
+    border: withAlpha(safeDarkPrimary, 0.2),
     accent: adjustHex(accent, 10),
   };
 

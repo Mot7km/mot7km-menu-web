@@ -71,11 +71,26 @@ export function useTemplateCart() {
     [dispatch, items]
   );
 
+  const decrementVariantProduct = useCallback(
+    (productId: string, selectionKey: string, selectionValue: string) => {
+      const target = items.find(
+        (item) =>
+          item.product.id === productId &&
+          item.selections?.[selectionKey] === selectionValue
+      );
+      if (!target) return;
+      if (target.quantity <= 1) dispatch(removeItem(target.id));
+      else dispatch(updateQuantity({ itemId: target.id, delta: -1 }));
+    },
+    [dispatch, items]
+  );
+
   return {
     getProductQty,
     getVariantQty,
     addSimpleProduct,
     addVariantProduct,
     decrementSimpleProduct,
+    decrementVariantProduct,
   };
 }

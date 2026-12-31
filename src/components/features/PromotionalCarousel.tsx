@@ -284,9 +284,8 @@ const PromoCard = memo(function PromoCard({
             alt={cleanAlt}
             fill
             className="object-cover transition-transform duration-700 group-hover:scale-105"
-            priority={isFirst}
             fetchPriority={isFirst ? 'high' : 'auto'}
-            loading={isFirst ? undefined : 'lazy'}
+            loading={isFirst ? 'eager' : 'lazy'}
             sizes="(max-width: 640px) 85vw, (max-width: 768px) 75vw, (max-width: 1024px) 60vw, 50vw"
           />
           {gradient && <div className="absolute inset-0 opacity-80" style={{ background: gradient }} />}

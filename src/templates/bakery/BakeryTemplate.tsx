@@ -1,15 +1,20 @@
 'use client';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import Image from 'next/image';
-import { CakeSlice, Clock } from 'lucide-react';
+import { CakeSlice, Clock, Minus, Plus, SlidersHorizontal, Sparkles } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { formatCurrencyPrice, parseNumericPrice } from '@/data/menu';
 import { ProductSectionSkeleton } from '@/components/skeletons';
 import type { TemplateViewProps } from '@/templates/types';
-import { TemplateCategoryBar } from '@/templates/shared/TemplateCategoryBar';
 import { TemplateEmptyState } from '@/templates/shared/TemplateEmptyState';
-import { getEffectiveVariants } from '@/templates/shared/templateHelpers';
+import { TemplateStickyControls } from '@/templates/shared/TemplateStickyControls';
+import {
+  getDiscountPercent,
+  getEffectiveVariants,
+  groupProductsByCategory,
+  hasExtraCustomizationsBeyondSize,
+} from '@/templates/shared/templateHelpers';
 import { useTemplateCart } from '@/templates/shared/useTemplateCart';
 
 export function BakeryTemplate({
@@ -17,6 +22,8 @@ export function BakeryTemplate({
   filteredProducts,
   activeCategory,
   onSelectCategory,
+  searchQuery,
+  onSearchChange,
   loading,
   currencyLabel,
   options,
@@ -25,22 +32,44 @@ export function BakeryTemplate({
 }: TemplateViewProps) {
   const t = useTranslations();
   const locale = useLocale();
-  const { getProductQty, getVariantQty, addSimpleProduct, addVariantProduct } = useTemplateCart();
-  const [selectedUnitByProduct, setSelectedUnitByProduct] = useState<Record<string, string>>({});
+  const {
+    getProductQty,
+    getVariantQty,
+    addSimpleProduct,
+    addVariantProduct,
+    decrementSimpleProduct,
+    decrementVariantProduct,
+  } = useTemplateCart();
+  const [selectedUnitByProduct, setSelectedUnitByProduct] = useState<
+    Record<string, string>
+  >({});
   const unitKey = t('templates.unitLabel');
+
+  const heroProduct = useMemo(() => {
+    if (searchQuery.trim()) return null;
+    return filteredProducts.find((p) => p.featured) ?? filteredProducts[0] ?? null;
+  }, [filteredProducts, searchQuery]);
+
+  const restProducts = useMemo(
+    () =>
+      heroProduct
+        ? filteredProducts.filter((p) => p.id !== heroProduct.id)
+        : filteredProducts,
+    [filteredProducts, heroProduct]
+  );
+
+  const restGroups = useMemo(
+    () => groupProductsByCategory(restProducts, t('productPage.noCategory')),
+    [restProducts, t]
+  );
 
   if (loading && !filteredProducts.length) {
     return (
-      <div className="mx-auto max-w-4xl px-4 py-6 sm:px-6">
-        <ProductSectionSkeleton count={4} layout="grid" />
+      <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
+        <ProductSectionSkeleton count={6} layout="grid" />
       </div>
     );
   }
-
-  const heroProduct = filteredProducts.find((p) => p.featured) ?? filteredProducts[0];
-  const restProducts = heroProduct
-    ? filteredProducts.filter((p) => p.id !== heroProduct.id)
-    : [];
 
   const renderCard = (product: (typeof filteredProducts)[number], isHero: boolean) => {
     const variants = getEffectiveVariants(product, locale);
@@ -52,25 +81,52 @@ export function BakeryTemplate({
     const displayPrice = activeVariant
       ? activeVariant.price
       : parseNumericPrice(product.price);
+    const discount = getDiscountPercent(displayPrice, product.compareAtPrice);
     const qty = activeVariant
       ? getVariantQty(product.id, unitKey, activeVariant.displayLabel)
       : getProductQty(product.id);
     const hasCustomizations = Boolean(product.customizationOptions?.length);
+    const needsCustomizeModal = activeVariant
+      ? hasExtraCustomizationsBeyondSize(product)
+      : hasCustomizations;
     const unavailable = product.isAvailable === false;
     const showPreorder = options.showPreorderNotice !== false;
+
+    const handleAdd = () => {
+      if (needsCustomizeModal) {
+        onQuickCustomize(product, activeVariant?.id);
+      } else if (activeVariant) {
+        addVariantProduct(product, unitKey, activeVariant);
+      } else {
+        addSimpleProduct(product);
+      }
+    };
+
+    const handleDecrement = () => {
+      if (activeVariant) {
+        decrementVariantProduct(product.id, unitKey, activeVariant.displayLabel);
+      } else {
+        decrementSimpleProduct(product.id);
+      }
+    };
 
     return (
       <article
         key={product.id}
-        className={`overflow-hidden rounded-3xl border border-(--color-border) bg-(--color-surface) shadow-xs ${
-          unavailable ? 'opacity-60' : ''
-        }`}
+        className={`group overflow-hidden rounded-3xl border border-(--color-border) bg-(--color-surface) shadow-xs transition-all duration-200 hover:border-(--color-primary)/50 hover:shadow-md ${
+          isHero
+            ? 'md:grid md:grid-cols-12 md:items-stretch'
+            : 'flex flex-col justify-between'
+        } ${unavailable ? 'opacity-60' : ''}`}
       >
+        {/* Photo Pane — Editorial 7/5 split on Tablet/Desktop Hero so it never swallows a 768p laptop screen */}
         <button
           type="button"
           onClick={() => onOpenProduct(product.id)}
-          className={`relative block w-full overflow-hidden bg-(--color-surface-subtle) focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-(--color-primary) ${
-            isHero ? 'aspect-[16/10]' : 'aspect-[16/10] sm:aspect-[4/3]'
+          className={`relative block w-full overflow-hidden bg-(--color-surface-subtle) cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-(--color-primary) ${
+            isHero
+              ? 'aspect-[16/10] md:col-span-7 md:aspect-auto md:min-h-[290px]'
+              : 'aspect-[4/3]'
           }`}
         >
           {product.image ? (
@@ -78,8 +134,12 @@ export function BakeryTemplate({
               src={product.image}
               alt={product.name}
               fill
-              sizes={isHero ? '(max-width: 768px) 100vw, 896px' : '(max-width: 768px) 100vw, 440px'}
-              className="object-cover transition-transform duration-500 hover:scale-105"
+              sizes={
+                isHero
+                  ? '(max-width: 767px) 92vw, 620px'
+                  : '(max-width: 419px) 92vw, (max-width: 1023px) 46vw, 360px'
+              }
+              className="object-cover transition-transform duration-500 md:group-hover:scale-105"
             />
           ) : (
             <div className="flex h-full w-full items-center justify-center text-(--color-text-muted)">
@@ -87,89 +147,152 @@ export function BakeryTemplate({
             </div>
           )}
 
-          {showPreorder && (
-            <span className="absolute top-3 inset-s-3 inline-flex items-center gap-1.5 rounded-full bg-(--color-surface)/92 px-3 py-1 text-xs font-semibold text-(--color-text-primary) backdrop-blur-sm">
-              <Clock className="h-3.5 w-3.5 text-(--color-primary)" aria-hidden="true" />
-              {product.leadTimeHours && product.leadTimeHours > 0
-                ? t('templates.preorderNotice', { hours: product.leadTimeHours })
-                : t('templates.readyToday')}
+          <div className="absolute top-2.5 inset-s-2.5 flex flex-wrap items-center gap-1.5 max-w-[82%]">
+            {isHero && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-(--color-primary) px-2.5 py-0.5 text-[11px] font-extrabold text-(--color-on-primary) shadow-sm">
+                <Sparkles className="h-3 w-3 shrink-0" aria-hidden="true" />
+                <span>{t('templates.featured')}</span>
+              </span>
+            )}
+            {showPreorder && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-(--color-surface)/94 px-2.5 py-0.5 text-[11px] font-bold text-(--color-text-primary) backdrop-blur-sm shadow-xs">
+                <Clock className="h-3 w-3 text-(--color-primary) shrink-0" aria-hidden="true" />
+                <span>
+                  {product.leadTimeHours && product.leadTimeHours > 0
+                    ? t('templates.preorderNotice', { hours: product.leadTimeHours })
+                    : t('templates.readyToday')}
+                </span>
+              </span>
+            )}
+          </div>
+
+          {discount !== null && (
+            <span className="absolute top-2.5 inset-e-2.5 rounded-full bg-(--color-danger) px-2.5 py-0.5 text-[11px] font-extrabold text-white shadow-sm">
+              -{discount}%
             </span>
           )}
         </button>
 
-        <div className="space-y-3 p-4 sm:p-5">
-          <div className="flex items-start justify-between gap-3">
-            <button
-              type="button"
-              onClick={() => onOpenProduct(product.id)}
-              className="min-w-0 flex-1 text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--color-primary) rounded"
-            >
-              <h3
-                className={`${
-                  isHero ? 'text-lg sm:text-xl' : 'text-base'
-                } font-bold text-(--color-text-primary)`}
-                style={{ fontFamily: 'var(--font-display)' }}
+        {/* Content & Unit Selection Pane */}
+        <div
+          className={`flex flex-1 flex-col justify-between gap-3 ${
+            isHero ? 'p-4 sm:p-6 md:col-span-5' : 'p-3.5 sm:p-4'
+          }`}
+        >
+          <div className="space-y-2">
+            <div className="flex items-start justify-between gap-2.5">
+              <button
+                type="button"
+                onClick={() => onOpenProduct(product.id)}
+                className="min-w-0 flex-1 text-start cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--color-primary) rounded"
               >
-                {product.name}
-              </h3>
-              {(product.servingInfo || product.description) && (
-                <p className="mt-1 text-xs sm:text-sm text-(--color-text-secondary) line-clamp-2">
-                  {product.servingInfo ? `${product.servingInfo} • ` : ''}
-                  {product.description}
-                </p>
-              )}
-            </button>
+                <h3
+                  className={`${
+                    isHero ? 'text-lg sm:text-xl' : 'text-sm sm:text-base'
+                  } font-extrabold text-(--color-text-primary) leading-snug line-clamp-2`}
+                  style={{ fontFamily: 'var(--font-display)' }}
+                >
+                  {product.name}
+                </h3>
+                {(product.servingInfo || product.description) && (
+                  <p className="mt-1 text-xs sm:text-sm text-(--color-text-secondary) leading-relaxed line-clamp-2">
+                    {product.servingInfo ? `${product.servingInfo} • ` : ''}
+                    {product.description}
+                  </p>
+                )}
+              </button>
 
-            <span className="shrink-0 text-base font-extrabold tabular-nums text-(--color-primary)">
-              {displayPrice > 0
-                ? formatCurrencyPrice(displayPrice, currencyLabel)
-                : t('productPage.noPrice')}
-            </span>
+              <div className="shrink-0 text-end">
+                <span className="block text-sm sm:text-base font-extrabold tabular-nums text-(--color-primary) whitespace-nowrap">
+                  {displayPrice > 0
+                    ? formatCurrencyPrice(displayPrice, currencyLabel)
+                    : t('productPage.noPrice')}
+                </span>
+                {discount !== null && product.compareAtPrice && (
+                  <span className="block text-xs line-through tabular-nums text-(--color-text-muted) whitespace-nowrap">
+                    {formatCurrencyPrice(product.compareAtPrice, currencyLabel)}
+                  </span>
+                )}
+              </div>
+            </div>
+
+            {/* High-Contrast Unit Pills WITH Visible Prices */}
+            {variants.length > 0 && (
+              <div className="flex flex-wrap gap-1.5 pt-1">
+                {variants.map((variant) => {
+                  const active = activeVariant?.id === variant.id;
+                  return (
+                    <button
+                      key={variant.id}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() =>
+                        setSelectedUnitByProduct((prev) => ({
+                          ...prev,
+                          [product.id]: variant.id,
+                        }))
+                      }
+                      className={`min-h-10 rounded-xl border px-3 py-1.5 text-xs font-bold transition-colors cursor-pointer active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--color-primary) ${
+                        active
+                          ? 'border-transparent bg-(--color-primary) text-(--color-on-primary) shadow-xs'
+                          : 'border-(--color-border) bg-(--color-surface-subtle) text-(--color-text-secondary) hover:border-(--color-primary)/60 hover:text-(--color-text-primary)'
+                      }`}
+                    >
+                      <span>{variant.displayLabel}</span>
+                      <span className="mx-1 opacity-60">·</span>
+                      <span className="tabular-nums">
+                        {formatCurrencyPrice(variant.price, currencyLabel)}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
 
-          {variants.length > 0 && (
-            <div className="flex flex-wrap gap-2">
-              {variants.map((variant) => {
-                const active = activeVariant?.id === variant.id;
-                return (
-                  <button
-                    key={variant.id}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() =>
-                      setSelectedUnitByProduct((prev) => ({
-                        ...prev,
-                        [product.id]: variant.id,
-                      }))
-                    }
-                    className={`min-h-10 rounded-xl border px-3.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--color-primary) ${
-                      active
-                        ? 'border-(--color-primary) bg-(--color-primary-50) text-(--color-primary)'
-                        : 'border-(--color-border) bg-(--color-surface-subtle) text-(--color-text-secondary) hover:text-(--color-text-primary)'
-                    }`}
-                  >
-                    {variant.displayLabel}
-                  </button>
-                );
-              })}
+          {unavailable ? (
+            <div className="flex min-h-11 items-center justify-center rounded-xl bg-(--color-surface-subtle) px-4 text-xs font-bold text-(--color-text-secondary)">
+              {t('templates.unavailable')}
             </div>
-          )}
-
-          {!unavailable && (
+          ) : qty > 0 && !needsCustomizeModal ? (
+            <div className="flex min-h-11 w-full items-center justify-between rounded-xl bg-(--color-primary) text-(--color-on-primary) shadow-xs">
+              <button
+                type="button"
+                aria-label={t('cart.decreaseQuantity')}
+                onClick={handleDecrement}
+                className="flex min-h-11 min-w-11 items-center justify-center rounded-s-xl hover:opacity-85 cursor-pointer active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white"
+              >
+                <Minus className="h-4 w-4" aria-hidden="true" />
+              </button>
+              <span className="text-xs sm:text-sm font-extrabold tabular-nums truncate px-2">
+                {t('templates.inCart', { count: qty })} ·{' '}
+                {formatCurrencyPrice(displayPrice * qty, currencyLabel)}
+              </span>
+              <button
+                type="button"
+                aria-label={t('cart.increaseQuantity')}
+                onClick={handleAdd}
+                className="flex min-h-11 min-w-11 items-center justify-center rounded-e-xl hover:opacity-85 cursor-pointer active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white"
+              >
+                <Plus className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+          ) : (
             <button
               type="button"
-              onClick={() => {
-                if (activeVariant) addVariantProduct(product, unitKey, activeVariant);
-                else if (hasCustomizations) onQuickCustomize(product);
-                else addSimpleProduct(product);
-              }}
-              className="min-h-11 w-full rounded-xl bg-(--color-primary) px-4 text-sm font-bold text-(--color-on-primary) transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--color-primary) focus-visible:ring-offset-2"
+              onClick={handleAdd}
+              className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-(--color-primary) px-4 text-xs sm:text-sm font-extrabold text-(--color-on-primary) shadow-xs transition-opacity hover:opacity-92 cursor-pointer active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--color-primary) focus-visible:ring-offset-2"
             >
-              {qty > 0
-                ? t('templates.inCart', { count: qty })
-                : t('templates.addWithPrice', {
-                    price: formatCurrencyPrice(displayPrice, currencyLabel),
-                  })}
+              {needsCustomizeModal && (
+                <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              )}
+              <span>
+                {qty > 0
+                  ? t('templates.inCart', { count: qty })
+                  : t('templates.addWithPrice', {
+                      price: formatCurrencyPrice(displayPrice, currencyLabel),
+                    })}
+              </span>
             </button>
           )}
         </div>
@@ -177,28 +300,51 @@ export function BakeryTemplate({
     );
   };
 
-  return (
-    <section id="menu-products" className="mx-auto w-full max-w-4xl px-4 py-6 sm:px-6 space-y-5">
-      {categories.length > 0 && (
-        <div className="sticky top-0 z-20 -mx-4 px-4 sm:-mx-6 sm:px-6 py-2 bg-(--color-background)/94 backdrop-blur-xl border-b border-(--color-border)/60">
-          <TemplateCategoryBar
-            categories={categories}
-            activeCategory={activeCategory}
-            onSelectCategory={onSelectCategory}
-          />
-        </div>
-      )}
+  const showGroupHeaders = activeCategory === 'All' && restGroups.length > 1;
 
-      {!heroProduct ? (
+  return (
+    <section id="menu-products" className="mx-auto w-full max-w-6xl px-4 py-5 sm:px-6 space-y-5">
+      <TemplateStickyControls
+        categories={categories}
+        activeCategory={activeCategory}
+        onSelectCategory={onSelectCategory}
+        searchQuery={searchQuery}
+        onSearchChange={onSearchChange}
+      />
+
+      {filteredProducts.length === 0 ? (
         <TemplateEmptyState />
       ) : (
-        <div className="space-y-4">
-          {renderCard(heroProduct, true)}
-          {restProducts.length > 0 && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {restProducts.map((product) => renderCard(product, false))}
-            </div>
-          )}
+        <div className="space-y-6">
+          {heroProduct && renderCard(heroProduct, true)}
+
+          {restProducts.length > 0 &&
+            (showGroupHeaders ? (
+              <div className="space-y-6">
+                {restGroups.map(({ category, items }) => (
+                  <div key={category} className="space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <h2
+                        className="accent-line text-base sm:text-lg font-extrabold text-(--color-text-primary)"
+                        style={{ fontFamily: 'var(--font-display)' }}
+                      >
+                        {category}
+                      </h2>
+                      <span className="text-xs font-semibold text-(--color-text-secondary) tabular-nums">
+                        {t('templates.itemsCount', { count: items.length })}
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-1 min-[420px]:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-4">
+                      {items.map((product) => renderCard(product, false))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 min-[420px]:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-4">
+                {restProducts.map((product) => renderCard(product, false))}
+              </div>
+            ))}
         </div>
       )}
     </section>

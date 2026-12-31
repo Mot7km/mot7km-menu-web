@@ -2,6 +2,14 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+@theme {
+  --breakpoint-xs: 23.4375rem;     /* 375px — iPhone 7 / SE */
+  --breakpoint-mob-lg: 25.875rem;  /* 414px — Large phones */
+  --breakpoint-fhd: 120rem;        /* 1920px — Full HD */
+  --breakpoint-qhd: 160rem;        /* 2560px — QHD / 2K */
+  --breakpoint-4k: 215rem;         /* 3440px — Ultrawide / 4K */
+}
+
 /* =================================================================
   Runtime theme tokens. Values are populated from the tenant identity.
   ================================================================= */
@@ -206,6 +214,14 @@ body {
   font-family: var(--font-english);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+html[lang="ar"] {
+  --font-display: var(--font-arabic);
+}
+
+html[lang="ar"] body {
+  font-family: var(--font-arabic);
 }
 
 * {
@@ -689,11 +705,13 @@ body {
 /* =================================================================
    SCROLLBAR STYLING
    ================================================================= */
-.scrollbar-hide::-webkit-scrollbar {
+.scrollbar-hide::-webkit-scrollbar,
+.no-scrollbar::-webkit-scrollbar {
   display: none;
 }
 
-.scrollbar-hide {
+.scrollbar-hide,
+.no-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
 }

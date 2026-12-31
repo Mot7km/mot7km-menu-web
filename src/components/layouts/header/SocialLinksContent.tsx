@@ -90,7 +90,7 @@ export function SocialLinksContent({
             type="text"
             readOnly
             value={typeof window !== 'undefined' ? window.location.href : ''}
-            className="flex-1 bg-transparent px-2.5 py-1 text-xs text-(--color-text-secondary) select-all focus:outline-none"
+            className="flex-1 bg-transparent px-2.5 py-1 text-base sm:text-xs text-(--color-text-secondary) select-all focus:outline-none"
           />
           <button
             type="button"

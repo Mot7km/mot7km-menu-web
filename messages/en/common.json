@@ -467,6 +467,11 @@
     "addWithPrice": "Add • {price}",
     "unavailable": "Unavailable",
     "searchCompact": "Search by item or category...",
-    "tapPriceHint": "Tap any price to add that size directly to your cart"
+    "tapPriceHint": "Tap any price to add that size directly to your cart",
+    "pricesIn": "Prices in {currency}",
+    "searchToggle": "Search menu",
+    "clearSearch": "Clear search",
+    "customizeAdd": "Customize +",
+    "itemsCount": "{count} items"
   }
 }

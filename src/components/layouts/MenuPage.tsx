@@ -13,6 +13,7 @@ import type { PromoCardData } from '@/data/menupromo';
 import type { Product } from '@/data/menu';
 import { trackSessionMenuScan } from '@/lib/analytics';
 import { mergeTemplateOptions, resolveMenuTemplate } from '@/templates/registry';
+import { MenuActionsContext } from '@/templates/shared/MenuActionsContext';
 
 export interface MenuPageProps {
   previewMode?: boolean;
@@ -39,7 +40,10 @@ export function MenuPage({ previewMode = false }: MenuPageProps = {}) {
   } = useStore();
   const [activeCategory, setActiveCategory] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
-  const [customizeProduct, setCustomizeProduct] = useState<Product | null>(null);
+  const [customizeState, setCustomizeState] = useState<{
+    product: Product;
+    initialVariantId?: string;
+  } | null>(null);
   const deferredSearchQuery = useDeferredValue(searchQuery);
 
   // P2: Session-deduplicated menu_scan / table_scan analytics
@@ -62,7 +66,7 @@ export function MenuPage({ previewMode = false }: MenuPageProps = {}) {
     (productId: string) => {
       if (previewMode) {
         const matched = storeProducts.find((p) => String(p.id) === String(productId));
-        if (matched) setCustomizeProduct(matched);
+        if (matched) setCustomizeState({ product: matched });
         return;
       }
       router.push(getPath(productId));
@@ -70,9 +74,12 @@ export function MenuPage({ previewMode = false }: MenuPageProps = {}) {
     [previewMode, storeProducts, getPath, router]
   );
 
-  const handleQuickCustomize = useCallback((product: Product) => {
-    setCustomizeProduct(product);
-  }, []);
+  const handleQuickCustomize = useCallback(
+    (product: Product, initialVariantId?: string) => {
+      setCustomizeState({ product, initialVariantId });
+    },
+    []
+  );
 
   const categories = useMemo(() => {
     if (!apiCategories?.length) return [];
@@ -103,7 +110,7 @@ export function MenuPage({ previewMode = false }: MenuPageProps = {}) {
       if (productId !== null && productId !== undefined && String(productId).trim() !== '') {
         if (previewMode) {
           const matched = storeProducts.find((p) => String(p.id) === String(productId));
-          if (matched) setCustomizeProduct(matched);
+          if (matched) setCustomizeState({ product: matched });
           return;
         }
         router.push(getPath(String(productId)));
@@ -146,7 +153,7 @@ export function MenuPage({ previewMode = false }: MenuPageProps = {}) {
         if (val) {
           if (previewMode) {
             const matched = storeProducts.find((p) => String(p.id) === val);
-            if (matched) setCustomizeProduct(matched);
+            if (matched) setCustomizeState({ product: matched });
             return;
           }
           router.push(getPath(val));
@@ -201,34 +208,46 @@ export function MenuPage({ previewMode = false }: MenuPageProps = {}) {
 
   const ActiveTemplate = templateEntry.component;
 
-  return (
-    <PageShell showHeader showFooter>
-      <ActiveTemplate
-        categories={categories}
-        allProducts={storeProducts}
-        filteredProducts={filteredProducts}
-        activeCategory={activeCategory}
-        onSelectCategory={handleSelectCategory}
-        searchQuery={searchQuery}
-        onSearchChange={handleSearchChange}
-        promoCards={promoCards}
-        sliderHeader={sliderHeader}
-        onSelectLinkedItem={handleSelectLinkedItem}
-        loading={loading}
-        currencyLabel={currencyLabel}
-        options={templateOptions}
-        onOpenProduct={handleOpenProduct}
-        onQuickCustomize={handleQuickCustomize}
-      />
+  const menuActionsValue = useMemo(
+    () => ({
+      previewMode,
+      onOpenProduct: handleOpenProduct,
+      onQuickCustomize: handleQuickCustomize,
+    }),
+    [previewMode, handleOpenProduct, handleQuickCustomize]
+  );
 
-      {customizeProduct && (
-        <QuickCustomizeModal
-          key={customizeProduct.id}
-          product={customizeProduct}
-          isOpen={Boolean(customizeProduct)}
-          onClose={() => setCustomizeProduct(null)}
+  return (
+    <MenuActionsContext.Provider value={menuActionsValue}>
+      <PageShell showHeader showFooter>
+        <ActiveTemplate
+          categories={categories}
+          allProducts={storeProducts}
+          filteredProducts={filteredProducts}
+          activeCategory={activeCategory}
+          onSelectCategory={handleSelectCategory}
+          searchQuery={searchQuery}
+          onSearchChange={handleSearchChange}
+          promoCards={promoCards}
+          sliderHeader={sliderHeader}
+          onSelectLinkedItem={handleSelectLinkedItem}
+          loading={loading}
+          currencyLabel={currencyLabel}
+          options={templateOptions}
+          onOpenProduct={handleOpenProduct}
+          onQuickCustomize={handleQuickCustomize}
         />
-      )}
-    </PageShell>
+
+        {customizeState && (
+          <QuickCustomizeModal
+            key={`${customizeState.product.id}-${customizeState.initialVariantId ?? 'default'}`}
+            product={customizeState.product}
+            initialVariantId={customizeState.initialVariantId}
+            isOpen={Boolean(customizeState)}
+            onClose={() => setCustomizeState(null)}
+          />
+        )}
+      </PageShell>
+    </MenuActionsContext.Provider>
   );
 }

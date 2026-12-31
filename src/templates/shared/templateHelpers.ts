@@ -63,6 +63,15 @@ export function inferTempBucket(product: Product): 'hot' | 'iced' | 'desserts' |
   return 'other';
 }
 
+export function hasExtraCustomizationsBeyondSize(product: Product): boolean {
+  const groups = product.customizationOptions ?? [];
+  if (!groups.length) return false;
+  if (Array.isArray(product.variants) && product.variants.length > 0) {
+    return true;
+  }
+  return groups.some((opt) => !SIZE_GROUP_PATTERN.test(opt.name.trim()));
+}
+
 export function getDiscountPercent(price: string | number, compareAtPrice?: number | null): number | null {
   const current = parseNumericPrice(price);
   if (!compareAtPrice || compareAtPrice <= current || current <= 0) return null;

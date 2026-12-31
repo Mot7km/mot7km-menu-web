@@ -347,14 +347,14 @@ export const Header = memo(function Header() {
       className="
         relative isolate z-30 w-full
         flex items-center justify-center
-        rounded-b-4xl sm:rounded-b-[2.5rem]
+        rounded-b-3xl sm:rounded-b-[2.25rem]
         px-4 sm:px-8 lg:px-10
-        pt-5 pb-4 sm:pt-7 sm:pb-6
-        shadow-[0_16px_40px_-12px_rgba(0,0,0,0.35)]
+        pt-4 pb-3.5 sm:pt-6 sm:pb-5
+        shadow-[0_14px_36px_-12px_rgba(0,0,0,0.32)]
       "
       style={{
         backgroundColor: 'var(--color-secondary)',
-        minHeight: 'clamp(160px, 20vw, 210px)',
+        minHeight: 'clamp(128px, 15.5vw, 188px)',
       }}
     >
       {backgroundImage ? (
@@ -363,7 +363,7 @@ export const Header = memo(function Header() {
             src={backgroundImage}
             alt=""
             fill
-            priority
+            loading="eager"
             fetchPriority="high"
             sizes="100vw"
             unoptimized={backgroundImage.startsWith('data:')}
@@ -414,7 +414,8 @@ export const Header = memo(function Header() {
                   alt={brandName}
                   width={120}
                   height={120}
-                  priority
+                  loading="eager"
+                  fetchPriority="high"
                   unoptimized={logoUrl.startsWith('data:')}
                   className="w-full h-full object-cover"
                 />

@@ -10,7 +10,7 @@ export function ProductDetailsSkeleton({ id }: ProductDetailsSkeletonProps = {})
   const heroHeight = 45; // Matches product page hero height (45vh)
 
   return (
-    <div key={id} className="relative min-h-screen overflow-x-clip bg-(--color-background)" aria-busy="true">
+    <div key={id} className="relative min-h-dvh overflow-x-clip bg-(--color-background)" aria-busy="true">
       {/* 1. Background Ambient Glow Orbs */}
       <div className="absolute top-0 right-0 w-125 h-125 bg-(--color-primary)/10 blur-[100px] rounded-full pointer-events-none -z-10" />
       <div className="absolute bottom-0 left-0 w-100 h-100 bg-(--color-accent)/10 blur-[80px] rounded-full pointer-events-none -z-10" />
@@ -34,7 +34,7 @@ export function ProductDetailsSkeleton({ id }: ProductDetailsSkeletonProps = {})
           inline-flex items-center justify-center w-10 h-10 sm:w-32 sm:h-10 
           rounded-full glass-strong shadow-lg border border-white/20"
       >
-        <ArrowLeft size={18} className="text-(--color-text-muted) sm:mr-2 opacity-60" />
+        <ArrowLeft size={18} className="text-(--color-text-muted) sm:me-2 opacity-60" />
         <div className="hidden sm:block h-3.5 w-16 rounded-md bg-(--color-surface-subtle) skeleton-shimmer" />
       </div>
 
@@ -64,7 +64,7 @@ export function ProductDetailsSkeleton({ id }: ProductDetailsSkeletonProps = {})
                   {/* Rating Badge Skeleton */}
                   <div className="flex items-center gap-2 mt-3">
                     <div className="flex items-center bg-(--color-warning)/10 px-2.5 py-1 rounded-full border border-(--color-warning)/20">
-                      <Star size={13} className="text-(--color-warning)/50 mr-1.5" />
+                      <Star size={13} className="text-(--color-warning)/50 me-1.5" />
                       <Skeleton className="h-3 w-8 rounded-full" />
                     </div>
                   </div>

@@ -148,9 +148,9 @@ function ProductSection({
 
       {/* Cards Grid */}
       <div
-        className={`grid gap-4 justify-items-center ${layout === 'grid'
-            ? 'grid-cols-2 md:grid-cols-3 lg:grid-cols-4'
-            : 'grid-cols-1'
+        className={`grid gap-3.5 sm:gap-4 justify-items-center ${layout === 'grid'
+            ? 'grid-cols-1 min-[340px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-4'
+            : 'grid-cols-1 lg:grid-cols-2'
           }`}
       >
         {visibleItems.map((product, index) => (

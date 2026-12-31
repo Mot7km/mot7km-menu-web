@@ -329,7 +329,7 @@ export function FloatingWrapper({
         }));
       }
     };
-    window.addEventListener('resize', handleWindowResize);
+    window.addEventListener('resize', handleWindowResize); // responsive-audit-ignore: clamps draggable widget bounds on resize
     return () => window.removeEventListener('resize', handleWindowResize);
   }, [snapSide, isDragging, margin]);
 

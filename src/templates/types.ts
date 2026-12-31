@@ -26,7 +26,7 @@ export interface TemplateViewProps {
   currencyLabel: string;
   options: ApiTemplateOptions;
   onOpenProduct: (productId: string) => void;
-  onQuickCustomize: (product: Product) => void;
+  onQuickCustomize: (product: Product, initialVariantId?: string) => void;
 }
 
 export interface TemplateRegistryEntry {

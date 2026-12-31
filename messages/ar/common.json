@@ -467,6 +467,11 @@
     "addWithPrice": "إضافة • {price}",
     "unavailable": "غير متاح",
     "searchCompact": "ابحث باسم الصنف أو القسم...",
-    "tapPriceHint": "اضغط على السعر لإضافة الحجم مباشرة للسلة"
+    "tapPriceHint": "اضغط على السعر لإضافة الحجم مباشرة للسلة",
+    "pricesIn": "الأسعار بـ {currency}",
+    "searchToggle": "بحث في القائمة",
+    "clearSearch": "مسح البحث",
+    "customizeAdd": "خصّص +",
+    "itemsCount": "{count} صنف"
   }
 }

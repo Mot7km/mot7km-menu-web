@@ -1,7 +1,7 @@
 'use client';
 
 import { memo } from 'react';
-import { Search } from 'lucide-react';
+import { Search, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 interface SearchBarProps {
@@ -19,7 +19,6 @@ function SearchBar({ value, onChange }: SearchBarProps) {
     <div className="w-full py-1">
       <div className="mx-auto max-w-4xl">
         <form onSubmit={handleSubmit} className="relative group">
-          {/* Gradient glow ring (behind) */}
           <div
             className="absolute -inset-px rounded-full opacity-0
               group-focus-within:opacity-100
@@ -34,26 +33,36 @@ function SearchBar({ value, onChange }: SearchBarProps) {
               transition-shadow duration-300
               group-focus-within:border-(--color-primary) group-focus-within:shadow-(--shadow-card)"
           >
-            {/* Search Icon */}
-            <div className="absolute inset-s-1 top-1 bottom-1 flex items-center ps-4 pointer-events-none">
+            <div className="absolute inset-s-1 top-1 bottom-1 flex items-center ps-3.5 pointer-events-none">
               <Search
-                className="w-5 h-5 text-(--color-primary)
+                className="w-4.5 h-4.5 text-(--color-primary)
                   transition-transform duration-200
                   group-focus-within:scale-110"
               />
             </div>
 
-            {/* Input */}
             <input
-              type="text"
+              type="search"
               placeholder={t('search.placeholder')}
+              aria-label={t('search.placeholder')}
               value={value}
               onChange={(e) => onChange(e.target.value)}
-              className="w-full ps-12 pe-4 py-3.5 bg-transparent rounded-full
+              className="w-full min-h-11 ps-11 pe-11 py-2.5 bg-transparent rounded-full
                 focus:outline-none
-                text-base text-(--color-text-primary)
+                text-base sm:text-sm text-(--color-text-primary)
                 placeholder:text-(--color-text-muted)"
             />
+
+            {value && (
+              <button
+                type="button"
+                aria-label={t('templates.clearSearch')}
+                onClick={() => onChange('')}
+                className="absolute inset-e-1 top-1/2 -translate-y-1/2 flex min-h-10 min-w-10 items-center justify-center rounded-full text-(--color-text-secondary) hover:bg-(--color-surface) hover:text-(--color-text-primary) cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--color-primary)"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            )}
           </div>
         </form>
       </div>

@@ -16,12 +16,14 @@ import { useStore } from '@/store/storeHooks';
 
 interface QuickCustomizeModalProps {
   product: Product;
+  initialVariantId?: string;
   isOpen: boolean;
   onClose: () => void;
 }
 
 export function QuickCustomizeModal({
   product,
+  initialVariantId,
   isOpen,
   onClose,
 }: QuickCustomizeModalProps) {
@@ -36,6 +38,9 @@ export function QuickCustomizeModal({
   const [selectedVariantId, setSelectedVariantId] = useState<string | null>(() => {
     const variants = product.variants ?? [];
     if (!variants.length) return null;
+    if (initialVariantId && variants.some((v) => v.id === initialVariantId)) {
+      return initialVariantId;
+    }
     return (variants.find((v) => v.isDefault) ?? variants[0]).id;
   });
   const [quantity, setQuantity] = useState(1);

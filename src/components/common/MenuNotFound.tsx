@@ -9,7 +9,7 @@ export function MenuNotFound() {
   const t = useTranslations('notFound');
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-(--color-background) px-4 py-12">
+    <div className="flex min-h-dvh items-center justify-center bg-(--color-background) px-4 py-12">
       <div className="w-full max-w-lg rounded-3xl border border-(--color-border) bg-(--color-surface) p-8 text-center shadow-(--shadow-card) sm:p-12">
         <Store className="mx-auto mb-5 h-10 w-10 text-(--color-primary)" aria-hidden="true" />
         <h1 className="text-3xl font-bold text-(--color-text-primary)">{t('title')}</h1>

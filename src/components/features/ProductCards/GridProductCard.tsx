@@ -6,9 +6,12 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { Star, ShoppingBag, Check, SlidersHorizontal, Sparkles, UtensilsCrossed } from 'lucide-react';
 import { useTranslations, useLocale } from 'next-intl';
-import { Product } from '@/data/menu';
+import { Product, formatCurrencyPrice, parseNumericPrice } from '@/data/menu';
 import { useBusinessRoute } from '@/hooks/useLocale';
 import { useAddToCart } from '@/store/hooks';
+import { useStore } from '@/store/storeHooks';
+import { useMenuActions } from '@/templates/shared/MenuActionsContext';
+import { getDiscountPercent } from '@/templates/shared/templateHelpers';
 
 const QuickCustomizeModal = dynamic(
   () => import('@/components/cart/QuickCustomizeModal').then((m) => m.QuickCustomizeModal),
@@ -20,13 +23,18 @@ interface ProductCardProps {
   priority?: boolean;
 }
 
-export const GridProductCard = memo(function GridProductCard({ product, priority = false }: ProductCardProps) {
+export const GridProductCard = memo(function GridProductCard({
+  product,
+  priority: eagerLoad = false,
+}: ProductCardProps) {
   const t = useTranslations();
   const locale = useLocale();
   const isRTL = locale === 'ar';
   const { getPath } = useBusinessRoute();
   const href = getPath(product.id);
   const addToCart = useAddToCart();
+  const { currencyLabel } = useStore();
+  const { previewMode, onOpenProduct, onQuickCustomize } = useMenuActions();
   const [justAdded, setJustAdded] = useState(false);
   const [showCustomize, setShowCustomize] = useState(false);
   const timeoutRef = useRef<NodeJS.Timeout | null>(null);
@@ -42,6 +50,8 @@ export const GridProductCard = memo(function GridProductCard({ product, priority
   const reviewCount = product.reviews?.length || 0;
   const ratingNum = parseFloat(product.rating || '0');
   const hasRating = !isNaN(ratingNum) && ratingNum > 0;
+  const numericPrice = parseNumericPrice(product.price);
+  const discount = getDiscountPercent(numericPrice, product.compareAtPrice);
 
   const handleQuickAdd = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -50,7 +60,8 @@ export const GridProductCard = memo(function GridProductCard({ product, priority
     if (!isAvailable || justAdded) return;
 
     if (hasOptions) {
-      setShowCustomize(true);
+      if (onQuickCustomize) onQuickCustomize(product);
+      else setShowCustomize(true);
       return;
     }
 
@@ -93,6 +104,12 @@ export const GridProductCard = memo(function GridProductCard({ product, priority
         {/* ── Stretched Link covering the entire card ── */}
         <Link
           href={href}
+          onClick={(e) => {
+            if (previewMode && onOpenProduct) {
+              e.preventDefault();
+              onOpenProduct(product.id);
+            }
+          }}
           className="absolute inset-0 z-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-(--color-primary) rounded-2xl sm:rounded-3xl"
           style={{ touchAction: 'manipulation' }}
           aria-label={product.name}
@@ -107,9 +124,8 @@ export const GridProductCard = memo(function GridProductCard({ product, priority
               src={product.image}
               alt={product.name}
               fill
-              priority={priority}
-              fetchPriority={priority ? 'high' : undefined}
-              loading={priority ? undefined : 'lazy'}
+              fetchPriority={eagerLoad ? 'high' : undefined}
+              loading={eagerLoad ? 'eager' : 'lazy'}
               sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
               className="object-cover md:group-hover:scale-105 transition-transform duration-300 ease-out"
             />
@@ -127,6 +143,10 @@ export const GridProductCard = memo(function GridProductCard({ product, priority
             {!isAvailable ? (
               <span className="inline-flex items-center px-2.5 py-0.5 sm:py-1 rounded-full text-[10px] sm:text-[11px] font-bold bg-rose-600/90 text-white shadow-md backdrop-blur-md">
                 {isRTL ? 'غير متاح' : 'Unavailable'}
+              </span>
+            ) : discount !== null ? (
+              <span className="inline-flex items-center px-2.5 py-0.5 sm:py-1 rounded-full text-[10px] sm:text-[11px] font-bold bg-(--color-danger) text-white shadow-md">
+                {t('templates.saleOff', { percent: discount })}
               </span>
             ) : product.featured ? (
               <span
@@ -188,12 +208,14 @@ export const GridProductCard = memo(function GridProductCard({ product, priority
           {/* ── 3. Footer Bar: Price & Action Trigger ── */}
           <div className="mt-auto pt-2.5 sm:pt-3 flex items-center justify-between border-t border-(--color-border)/60 dark:border-white/6 gap-2">
             <div className="flex flex-col min-w-0">
-              <span className="text-[9px] sm:text-[10px] font-semibold uppercase tracking-wider text-(--color-text-muted)">
-                {t('productCard.price')}
-              </span>
-              <span className="font-extrabold text-xs sm:text-base md:text-lg text-(--color-text-primary) tracking-tight truncate">
+              <span className="font-extrabold text-sm sm:text-base md:text-lg tabular-nums text-(--color-text-primary) tracking-tight truncate">
                 {product.price}
               </span>
+              {discount !== null && product.compareAtPrice && (
+                <span className="text-[11px] line-through tabular-nums text-(--color-text-muted) truncate">
+                  {formatCurrencyPrice(product.compareAtPrice, currencyLabel)}
+                </span>
+              )}
             </div>
 
             {isAvailable && (
@@ -203,7 +225,7 @@ export const GridProductCard = memo(function GridProductCard({ product, priority
                     type="button"
                     onClick={handleQuickAdd}
                     className="focus-ring inline-flex items-center justify-center gap-1.5
-                      w-10 h-10 sm:w-auto min-h-10 px-0 sm:px-3.5 py-1.5 rounded-full
+                      w-11 h-11 sm:w-auto min-h-11 px-0 sm:px-3.5 py-1.5 rounded-full
                       text-xs sm:text-sm font-bold
                       bg-(--color-primary)/10 text-(--color-primary)
                       border border-(--color-primary)/25
@@ -222,7 +244,7 @@ export const GridProductCard = memo(function GridProductCard({ product, priority
                     onClick={handleQuickAdd}
                     type="button"
                     className={`focus-ring inline-flex items-center justify-center gap-1.5
-                      w-10 h-10 sm:w-auto min-h-10 px-0 sm:px-3.5 py-1.5 rounded-full
+                      w-11 h-11 sm:w-auto min-h-11 px-0 sm:px-3.5 py-1.5 rounded-full
                       text-xs sm:text-sm font-bold
                       transition-[background-color,color,transform,box-shadow] duration-200 ease-out cursor-pointer active:scale-95 shadow-sm
                       ${

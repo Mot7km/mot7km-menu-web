@@ -57,7 +57,7 @@ export function SettingsMenu() {
   useEffect(() => {
     if (!open) return;
     updatePosition();
-    window.addEventListener('resize', updatePosition);
+    window.addEventListener('resize', updatePosition); // responsive-audit-ignore: active only while popover is open
     window.addEventListener('scroll', updatePosition, true);
     return () => {
       window.removeEventListener('resize', updatePosition);
@@ -133,7 +133,7 @@ export function SettingsMenu() {
         onClick={() => setOpen((prev) => !prev)}
         className="
           flex items-center justify-center
-          h-9 w-9 sm:h-10 sm:w-10
+          min-h-10 min-w-10
           rounded-xl
           bg-black/20 hover:bg-white/20
           text-white

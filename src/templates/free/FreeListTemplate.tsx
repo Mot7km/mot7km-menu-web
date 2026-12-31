@@ -1,13 +1,16 @@
 'use client';
 
+import { useMemo } from 'react';
 import Image from 'next/image';
-import { Minus, Plus, Utensils } from 'lucide-react';
+import { Utensils } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { formatCurrencyPrice, parseNumericPrice } from '@/data/menu';
 import { ProductSectionSkeleton } from '@/components/skeletons';
 import type { TemplateViewProps } from '@/templates/types';
-import { TemplateCategoryBar } from '@/templates/shared/TemplateCategoryBar';
 import { TemplateEmptyState } from '@/templates/shared/TemplateEmptyState';
+import { TemplateQuantityControl } from '@/templates/shared/TemplateQuantityControl';
+import { TemplateStickyControls } from '@/templates/shared/TemplateStickyControls';
+import { getDiscountPercent, groupProductsByCategory } from '@/templates/shared/templateHelpers';
 import { useTemplateCart } from '@/templates/shared/useTemplateCart';
 
 export function FreeListTemplate({
@@ -15,130 +18,156 @@ export function FreeListTemplate({
   filteredProducts,
   activeCategory,
   onSelectCategory,
+  searchQuery,
+  onSearchChange,
   loading,
   currencyLabel,
+  options,
   onOpenProduct,
   onQuickCustomize,
 }: TemplateViewProps) {
   const t = useTranslations();
   const { getProductQty, addSimpleProduct, decrementSimpleProduct } = useTemplateCart();
+  const showImages = options.showImages !== false;
+
+  const groups = useMemo(
+    () => groupProductsByCategory(filteredProducts, t('productPage.noCategory')),
+    [filteredProducts, t]
+  );
 
   if (loading && !filteredProducts.length) {
     return (
-      <div className="mx-auto max-w-4xl px-4 py-6 sm:px-6">
+      <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6">
         <ProductSectionSkeleton count={6} layout="horizontal" />
       </div>
     );
   }
 
-  return (
-    <section id="menu-products" className="mx-auto w-full max-w-4xl px-4 py-6 sm:px-6 space-y-5">
-      {categories.length > 0 && (
-        <div className="sticky top-0 z-20 -mx-4 px-4 sm:-mx-6 sm:px-6 py-2 bg-(--color-background)/95 backdrop-blur-md border-b border-(--color-border)/60">
-          <TemplateCategoryBar
-            categories={categories}
-            activeCategory={activeCategory}
-            onSelectCategory={onSelectCategory}
-          />
+  const showGroupHeaders = activeCategory === 'All' && groups.length > 1;
+
+  const renderProductRow = (product: (typeof filteredProducts)[number]) => {
+    const qty = getProductQty(product.id);
+    const numericPrice = parseNumericPrice(product.price);
+    const discount = getDiscountPercent(numericPrice, product.compareAtPrice);
+    const hasCustomizations = Boolean(product.customizationOptions?.length);
+    const unavailable = product.isAvailable === false;
+
+    return (
+      <article
+        key={product.id}
+        className={`flex items-stretch gap-3 sm:gap-3.5 rounded-2xl border border-(--color-border) bg-(--color-surface) p-3 transition-colors hover:border-(--color-primary)/50 shadow-xs ${
+          unavailable ? 'opacity-60' : ''
+        }`}
+      >
+        {showImages && (
+          <button
+            type="button"
+            onClick={() => onOpenProduct(product.id)}
+            className="relative h-22 w-22 sm:h-24 sm:w-24 shrink-0 self-center overflow-hidden rounded-xl bg-(--color-surface-subtle) border border-(--color-border)/60 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--color-primary)"
+          >
+            {product.image ? (
+              <Image
+                src={product.image}
+                alt={product.name}
+                fill
+                sizes="(max-width: 640px) 88px, 96px"
+                className="object-cover"
+              />
+            ) : (
+              <div className="flex h-full w-full items-center justify-center text-(--color-text-muted)">
+                <Utensils className="h-5 w-5" aria-hidden="true" />
+              </div>
+            )}
+
+            {discount !== null && (
+              <span className="absolute top-1.5 inset-s-1.5 rounded-md bg-(--color-danger) px-1.5 py-0.5 text-[10px] font-bold text-white shadow-xs">
+                -{discount}%
+              </span>
+            )}
+          </button>
+        )}
+
+        <div className="flex min-w-0 flex-1 flex-col justify-between gap-2">
+          <button
+            type="button"
+            onClick={() => onOpenProduct(product.id)}
+            className="text-start cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--color-primary) rounded-lg"
+          >
+            <h3 className="text-sm sm:text-base font-bold text-(--color-text-primary) leading-snug line-clamp-2">
+              {product.name}
+            </h3>
+            {product.description && (
+              <p className="mt-0.5 text-xs text-(--color-text-secondary) leading-relaxed line-clamp-2">
+                {product.description}
+              </p>
+            )}
+          </button>
+
+          <div className="flex items-center justify-between gap-2 pt-0.5">
+            <div className="flex items-baseline gap-1.5 min-w-0">
+              <span className="text-sm sm:text-base font-extrabold tabular-nums text-(--color-text-primary) whitespace-nowrap">
+                {numericPrice > 0
+                  ? formatCurrencyPrice(numericPrice, currencyLabel)
+                  : t('productPage.noPrice')}
+              </span>
+              {discount !== null && product.compareAtPrice && (
+                <span className="text-xs line-through tabular-nums text-(--color-text-muted) whitespace-nowrap">
+                  {formatCurrencyPrice(product.compareAtPrice, currencyLabel)}
+                </span>
+              )}
+            </div>
+
+            <TemplateQuantityControl
+              productName={product.name}
+              qty={qty}
+              hasCustomizations={hasCustomizations}
+              unavailable={unavailable}
+              onAdd={() => addSimpleProduct(product)}
+              onDecrement={() => decrementSimpleProduct(product.id)}
+              onCustomize={() => onQuickCustomize(product)}
+            />
+          </div>
         </div>
-      )}
+      </article>
+    );
+  };
+
+  return (
+    <section id="menu-products" className="mx-auto w-full max-w-5xl px-4 py-5 sm:px-6 space-y-5">
+      <TemplateStickyControls
+        categories={categories}
+        activeCategory={activeCategory}
+        onSelectCategory={onSelectCategory}
+        searchQuery={searchQuery}
+        onSearchChange={onSearchChange}
+      />
 
       {filteredProducts.length === 0 ? (
         <TemplateEmptyState />
+      ) : showGroupHeaders ? (
+        <div className="space-y-6">
+          {groups.map(({ category, items }) => (
+            <div key={category} className="space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <h2
+                  className="accent-line text-base sm:text-lg font-extrabold text-(--color-text-primary)"
+                  style={{ fontFamily: 'var(--font-display)' }}
+                >
+                  {category}
+                </h2>
+                <span className="text-xs font-semibold text-(--color-text-secondary) tabular-nums">
+                  {t('templates.itemsCount', { count: items.length })}
+                </span>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
+                {items.map(renderProductRow)}
+              </div>
+            </div>
+          ))}
+        </div>
       ) : (
-        <div className="space-y-3">
-          {filteredProducts.map((product) => {
-            const qty = getProductQty(product.id);
-            const numericPrice = parseNumericPrice(product.price);
-            const hasCustomizations = Boolean(product.customizationOptions?.length);
-            const unavailable = product.isAvailable === false;
-
-            return (
-              <article
-                key={product.id}
-                className={`flex items-center gap-3.5 rounded-2xl border border-(--color-border) bg-(--color-surface) p-3 transition-colors hover:border-(--color-primary)/50 ${
-                  unavailable ? 'opacity-60' : ''
-                }`}
-              >
-                <button
-                  type="button"
-                  onClick={() => onOpenProduct(product.id)}
-                  className="relative h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-(--color-surface-subtle) border border-(--color-border)/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--color-primary)"
-                >
-                  {product.image ? (
-                    <Image
-                      src={product.image}
-                      alt={product.name}
-                      fill
-                      sizes="80px"
-                      className="object-cover"
-                    />
-                  ) : (
-                    <div className="flex h-full w-full items-center justify-center text-(--color-text-muted)">
-                      <Utensils className="h-5 w-5" aria-hidden="true" />
-                    </div>
-                  )}
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => onOpenProduct(product.id)}
-                  className="min-w-0 flex-1 text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--color-primary) rounded-lg"
-                >
-                  <h3 className="text-sm sm:text-base font-bold text-(--color-text-primary) truncate">
-                    {product.name}
-                  </h3>
-                  {product.description && (
-                    <p className="mt-0.5 text-xs sm:text-sm text-(--color-text-secondary) line-clamp-1">
-                      {product.description}
-                    </p>
-                  )}
-                  <div className="mt-1.5 text-sm font-bold tabular-nums text-(--color-text-primary)">
-                    {numericPrice > 0
-                      ? formatCurrencyPrice(numericPrice, currencyLabel)
-                      : t('productPage.noPrice')}
-                  </div>
-                </button>
-
-                {unavailable ? (
-                  <span className="shrink-0 text-xs font-medium text-(--color-text-secondary)">
-                    {t('templates.unavailable')}
-                  </span>
-                ) : qty > 0 && !hasCustomizations ? (
-                  <div className="inline-flex shrink-0 items-center rounded-xl bg-(--color-primary) text-(--color-on-primary)">
-                    <button
-                      type="button"
-                      aria-label={t('cart.decreaseQuantity')}
-                      onClick={() => decrementSimpleProduct(product.id)}
-                      className="flex h-10 w-9 items-center justify-center rounded-s-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--color-primary)"
-                    >
-                      <Minus className="h-3.5 w-3.5" aria-hidden="true" />
-                    </button>
-                    <span className="min-w-5 text-center text-xs font-bold tabular-nums">{qty}</span>
-                    <button
-                      type="button"
-                      aria-label={t('cart.increaseQuantity')}
-                      onClick={() => addSimpleProduct(product)}
-                      className="flex h-10 w-9 items-center justify-center rounded-e-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--color-primary)"
-                    >
-                      <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                    </button>
-                  </div>
-                ) : (
-                  <button
-                    type="button"
-                    aria-label={t('productCard.addToCartSpecific', { name: product.name })}
-                    onClick={() =>
-                      hasCustomizations ? onQuickCustomize(product) : addSimpleProduct(product)
-                    }
-                    className="flex h-10 min-w-10 shrink-0 items-center justify-center rounded-xl border border-(--color-border) bg-(--color-surface-subtle) px-2.5 text-sm font-bold text-(--color-text-primary) transition-colors hover:border-(--color-primary) hover:bg-(--color-primary) hover:text-(--color-on-primary) focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--color-primary)"
-                  >
-                    {qty > 0 ? qty : <Plus className="h-4 w-4" aria-hidden="true" />}
-                  </button>
-                )}
-              </article>
-            );
-          })}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
+          {filteredProducts.map(renderProductRow)}
         </div>
       )}
     </section>
