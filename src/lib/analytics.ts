@@ -21,6 +21,19 @@ export interface MenuEventPayload {
   [key: string]: unknown;
 }
 
+function isPreviewTenant(
+  tenantId?: string | number | null,
+  businessName?: string | null
+): boolean {
+  if (typeof tenantId === 'string' && tenantId.startsWith('__preview__')) {
+    return true;
+  }
+  if (typeof businessName === 'string' && businessName.startsWith('__preview__')) {
+    return true;
+  }
+  return false;
+}
+
 /**
  * Sends a fire-and-forget menu analytics event via POST /api/public/menu/{tenantId}/events.
  * Uses keepalive: true so events survive navigation (e.g. redirecting to WhatsApp or Google Maps).
@@ -30,6 +43,7 @@ export function trackMenuEvent(
   payload: MenuEventPayload
 ): void {
   if (typeof window === 'undefined' || !tenantId) return;
+  if (isPreviewTenant(tenantId, payload.businessName)) return;
 
   const url = `/api/public/menu/${encodeURIComponent(String(tenantId))}/events`;
   try {
@@ -61,6 +75,7 @@ export function trackSessionMenuScan(
   branchId?: string | number | null
 ): void {
   if (typeof window === 'undefined' || !tenantId) return;
+  if (isPreviewTenant(tenantId, businessName)) return;
 
   const eventType: MenuEventType = tableNumber ? 'table_scan' : 'menu_scan';
   const sessionKey = `mot7km_scan_${String(tenantId)}_${eventType}_${tableNumber || ''}`;
@@ -93,6 +108,7 @@ export function trackReferralClick(payload: {
   referralUrl?: string;
 }): void {
   if (typeof window === 'undefined') return;
+  if (isPreviewTenant(payload.tenantId, payload.businessName)) return;
 
   try {
     void fetch('/api/public/referrals/click', {
@@ -136,6 +152,7 @@ export async function submitMenuFeedback(
   tenantId: string | number,
   payload: FeedbackPayload
 ): Promise<boolean> {
+  if (isPreviewTenant(tenantId)) return true;
   const url = `/api/public/menu/${encodeURIComponent(String(tenantId))}/feedback`;
   try {
     const res = await fetch(url, {

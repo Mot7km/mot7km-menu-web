@@ -37,8 +37,8 @@ export function CartOverlay() {
   );
 
   const currentBusinessName = useMemo(
-    () => extractBusinessNameFromPath(pathname) ?? null,
-    [pathname]
+    () => extractBusinessNameFromPath(pathname) ?? (storeBusinessName || null),
+    [pathname, storeBusinessName]
   );
 
   const effectiveTenantKey = useMemo(() => {

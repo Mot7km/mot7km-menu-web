@@ -34,7 +34,7 @@ const nextConfig: NextConfig = {
   },
   headers: async () => [
     {
-      source: '/:path*',
+      source: '/:path((?!ar/preview$|en/preview$|preview$).*)',
       headers: [
         {
           key: 'X-DNS-Prefetch-Control',
@@ -59,6 +59,36 @@ const nextConfig: NextConfig = {
         {
           key: 'Referrer-Policy',
           value: 'strict-origin-when-cross-origin',
+        },
+      ],
+    },
+    {
+      source: '/:locale(ar|en)/preview',
+      headers: [
+        {
+          key: 'X-DNS-Prefetch-Control',
+          value: 'on',
+        },
+        {
+          key: 'Strict-Transport-Security',
+          value: 'max-age=63072000; includeSubDomains; preload',
+        },
+        {
+          key: 'X-Content-Type-Options',
+          value: 'nosniff',
+        },
+        {
+          key: 'Content-Security-Policy',
+          value:
+            "frame-ancestors 'self' https://mot7km.store https://www.mot7km.store https://menu.mot7km.store http://localhost:* http://127.0.0.1:*",
+        },
+        {
+          key: 'Referrer-Policy',
+          value: 'strict-origin-when-cross-origin',
+        },
+        {
+          key: 'X-Robots-Tag',
+          value: 'noindex, nofollow',
         },
       ],
     },

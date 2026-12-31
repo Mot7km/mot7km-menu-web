@@ -60,4 +60,5 @@ export const RESERVED_STATIC_SEGMENTS = new Set([
   'privacy',
   'terms',
   'delete-account',
+  'preview',
 ]);

@@ -90,7 +90,14 @@ export const Footer = memo(function Footer() {
             <div className="flex items-center gap-2.5">
               <div className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-full border border-(--color-border-strong) bg-(--color-surface) shadow-md">
                 {logoUrl ? (
-                  <Image src={logoUrl} alt={brandName} width={40} height={40} className="h-full w-full object-cover" />
+                  <Image
+                    src={logoUrl}
+                    alt={brandName}
+                    width={40}
+                    height={40}
+                    unoptimized={logoUrl.startsWith('data:')}
+                    className="h-full w-full object-cover"
+                  />
                 ) : (
                   <span className="text-sm font-bold text-(--color-primary)">{brandName.slice(0, 1)}</span>
                 )}

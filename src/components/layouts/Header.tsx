@@ -366,6 +366,7 @@ export const Header = memo(function Header() {
             priority
             fetchPriority="high"
             sizes="100vw"
+            unoptimized={backgroundImage.startsWith('data:')}
             className="object-cover object-center"
           />
           <div className="absolute inset-0 bg-linear-to-t from-black/85 via-black/45 to-black/30" />
@@ -414,6 +415,7 @@ export const Header = memo(function Header() {
                   width={120}
                   height={120}
                   priority
+                  unoptimized={logoUrl.startsWith('data:')}
                   className="w-full h-full object-cover"
                 />
               ) : (

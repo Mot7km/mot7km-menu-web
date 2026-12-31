@@ -14,7 +14,11 @@ import type { Product } from '@/data/menu';
 import { trackSessionMenuScan } from '@/lib/analytics';
 import { mergeTemplateOptions, resolveMenuTemplate } from '@/templates/registry';
 
-export function MenuPage() {
+export interface MenuPageProps {
+  previewMode?: boolean;
+}
+
+export function MenuPage({ previewMode = false }: MenuPageProps = {}) {
   const t = useTranslations();
   const router = useRouter();
   const { getPath } = useBusinessRoute();
@@ -40,11 +44,11 @@ export function MenuPage() {
 
   // P2: Session-deduplicated menu_scan / table_scan analytics
   useEffect(() => {
-    if (typeof window === 'undefined' || !businessName) return;
+    if (previewMode || typeof window === 'undefined' || !businessName) return;
     const params = new URLSearchParams(window.location.search);
     const tableParam = params.get('table')?.trim() || null;
     trackSessionMenuScan(tenantId || businessName, businessName, tableParam, activeBranchId);
-  }, [tenantId, businessName, activeBranchId]);
+  }, [previewMode, tenantId, businessName, activeBranchId]);
 
   const handleSearchChange = useCallback((val: string) => {
     setSearchQuery(val);
@@ -56,9 +60,14 @@ export function MenuPage() {
 
   const handleOpenProduct = useCallback(
     (productId: string) => {
+      if (previewMode) {
+        const matched = storeProducts.find((p) => String(p.id) === String(productId));
+        if (matched) setCustomizeProduct(matched);
+        return;
+      }
       router.push(getPath(productId));
     },
-    [getPath, router]
+    [previewMode, storeProducts, getPath, router]
   );
 
   const handleQuickCustomize = useCallback((product: Product) => {
@@ -92,6 +101,11 @@ export function MenuPage() {
           : null);
 
       if (productId !== null && productId !== undefined && String(productId).trim() !== '') {
+        if (previewMode) {
+          const matched = storeProducts.find((p) => String(p.id) === String(productId));
+          if (matched) setCustomizeProduct(matched);
+          return;
+        }
         router.push(getPath(String(productId)));
         return;
       }
@@ -129,11 +143,19 @@ export function MenuPage() {
 
       if (typeof li === 'string' || typeof li === 'number') {
         const val = String(li).trim();
-        if (val) router.push(getPath(val));
+        if (val) {
+          if (previewMode) {
+            const matched = storeProducts.find((p) => String(p.id) === val);
+            if (matched) setCustomizeProduct(matched);
+            return;
+          }
+          router.push(getPath(val));
+        }
         return;
       }
 
       if (typeof li === 'object' && li?.url) {
+        if (previewMode) return;
         if (li.url.startsWith('http')) {
           window.open(li.url, '_blank', 'noopener,noreferrer');
         } else {
@@ -141,7 +163,7 @@ export function MenuPage() {
         }
       }
     },
-    [apiCategories, getPath, router]
+    [apiCategories, getPath, router, previewMode, storeProducts]
   );
 
   const normalizedQuery = deferredSearchQuery.trim().toLowerCase();
