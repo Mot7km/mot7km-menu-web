@@ -1,6 +1,7 @@
 import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import { PreviewSandboxClient } from '@/components/preview/PreviewSandboxClient';
+import { Loader } from '@/components/ui/Loader';
 import { generateThemeCssString, THEME_STORAGE_KEY } from '@/config/theme';
 import {
   getDefaultPreviewPayload,
@@ -63,8 +64,8 @@ export default async function LivePreviewPage({ searchParams }: LivePreviewPageP
       <script dangerouslySetInnerHTML={{ __html: modeInitScript }} />
       <Suspense
         fallback={
-          <div className="min-h-dvh w-full flex items-center justify-center bg-(--color-background) text-(--color-text-secondary) text-sm">
-            Loading preview...
+          <div className="min-h-dvh w-full bg-(--color-background)">
+            <Loader fullScreen size="lg" variant="page" text="" />
           </div>
         }
       >
