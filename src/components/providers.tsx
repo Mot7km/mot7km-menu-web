@@ -17,7 +17,8 @@ function ThemePaletteInitializer() {
 
   useEffect(() => {
     const businessName = extractBusinessNameFromPath(pathname);
-    if (!businessName) {
+    const isPreviewRoute = /(?:^|\/)preview(?:\/|$)/i.test(pathname);
+    if (!businessName && !isPreviewRoute) {
       // Clear any tenant theme overrides when navigating back to landing/static routes
       resetThemePalette();
       return;

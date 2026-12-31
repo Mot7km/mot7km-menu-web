@@ -1,10 +1,11 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useLocale } from 'next-intl';
 import { StoreProvider } from '@/context/InitialStoreContext';
 import { MenuPage } from '@/components/layouts/MenuPage';
+import { applyThemePalette } from '@/config/theme';
 import { useTheme } from '@/hooks/useTheme';
 import { isValidTemplateId } from '@/templates/registry';
 import {
@@ -129,6 +130,11 @@ export function PreviewSandboxClient() {
   }, [searchParams]);
 
   const [payload, setPayload] = useState<LivePreviewPayload>(initialPayload);
+
+  // Apply palette & theme mode before paint so client updates never flash default colors
+  useLayoutEffect(() => {
+    applyThemePalette(payload.colors);
+  }, [payload.colors]);
 
   // Sync theme mode (light/dark) with next-themes cleanly
   useEffect(() => {

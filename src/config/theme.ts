@@ -573,6 +573,14 @@ export function generateThemeVariables(input?: ThemePaletteInput) {
  * This guarantees the browser switches automatically on .dark class toggle,
  * preventing any color drifting, mutation, or race conditions.
  */
+export function generateThemeCssString(input?: ThemePaletteInput): string {
+  const palettes = input !== undefined ? parseThemePalettes(input) : currentThemePalettes;
+  const { light, dark } = generateThemeVariables(palettes);
+  const lightCss = Object.entries(light).map(([k, v]) => `${k}:${v};`).join(' ');
+  const darkCss = Object.entries(dark).map(([k, v]) => `${k}:${v};`).join(' ');
+  return `html:root { ${lightCss} } html.dark { ${darkCss} }`;
+}
+
 export function applyThemePalette(input?: ThemePaletteInput) {
   if (typeof document === "undefined") return;
 
