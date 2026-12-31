@@ -133,15 +133,16 @@ export function SettingsMenu() {
         onClick={() => setOpen((prev) => !prev)}
         className="
           flex items-center justify-center
-          min-h-10 min-w-10
+          h-9 w-9 sm:h-10 sm:w-10
           rounded-xl
-          bg-black/20 hover:bg-white/20
+          bg-black/38 hover:bg-black/52
           text-white
           backdrop-blur-xl
-          border border-white/25 hover:border-white/50
-          shadow-[0_4px_16px_rgba(0,0,0,0.2)]
+          border border-white/22 hover:border-white/45
+          shadow-[0_4px_16px_rgba(0,0,0,0.28)]
           transition-all duration-200
           cursor-pointer active:scale-95
+          focus-ring
         "
         aria-label={t('settings.title')}
         aria-expanded={open}

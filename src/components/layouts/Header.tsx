@@ -346,19 +346,17 @@ export const Header = memo(function Header() {
     <header
       className="
         relative isolate z-30 w-full
-        flex items-center justify-center
-        rounded-b-3xl sm:rounded-b-[2.25rem]
-        px-4 sm:px-8 lg:px-10
-        pt-4 pb-3.5 sm:pt-6 sm:pb-5
-        shadow-[0_14px_36px_-12px_rgba(0,0,0,0.32)]
+        rounded-b-2xl sm:rounded-b-3xl
+        px-4 sm:px-6 lg:px-8
+        pt-4 pb-3.5 sm:pt-5 sm:pb-4.5
+        shadow-[0_12px_32px_-12px_rgba(0,0,0,0.42)]
       "
       style={{
         backgroundColor: 'var(--color-secondary)',
-        minHeight: 'clamp(128px, 15.5vw, 188px)',
       }}
     >
       {backgroundImage ? (
-        <div className="absolute inset-0 z-0 pointer-events-none overflow-hidden rounded-b-4xl sm:rounded-b-[2.5rem]">
+        <div className="absolute inset-0 z-0 pointer-events-none overflow-hidden rounded-b-2xl sm:rounded-b-3xl">
           <Image
             src={backgroundImage}
             alt=""
@@ -369,254 +367,253 @@ export const Header = memo(function Header() {
             unoptimized={backgroundImage.startsWith('data:')}
             className="object-cover object-center"
           />
-          <div className="absolute inset-0 bg-linear-to-t from-black/85 via-black/45 to-black/30" />
-          <div className="absolute inset-0 bg-linear-to-r rtl:bg-linear-to-l from-black/80 via-black/40 to-transparent" />
-          <div className="absolute inset-x-0 bottom-0 h-28 bg-linear-to-t from-(--color-secondary)/80 to-transparent" />
+          <div className="absolute inset-0 bg-linear-to-t from-black/88 via-black/58 to-black/38" />
+          <div className="absolute inset-0 bg-linear-to-r rtl:bg-linear-to-l from-black/72 via-black/35 to-black/20" />
         </div>
       ) : (
         <div
-          className="absolute inset-0 z-0 pointer-events-none overflow-hidden rounded-b-4xl sm:rounded-b-[2.5rem]"
+          className="absolute inset-0 z-0 pointer-events-none overflow-hidden rounded-b-2xl sm:rounded-b-3xl"
           style={{
             background:
-              'linear-gradient(135deg, var(--color-secondary) 0%, #151b26 55%, var(--color-secondary) 100%)',
+              'linear-gradient(135deg, var(--color-secondary) 0%, #111622 58%, var(--color-secondary) 100%)',
           }}
         >
-          <div className="absolute -top-20 -inset-e-20 w-80 h-80 rounded-full bg-(--color-accent)/20 blur-3xl pointer-events-none" />
-          <div className="absolute -bottom-16 -inset-s-16 w-80 h-80 rounded-full bg-(--color-primary)/25 blur-3xl pointer-events-none" />
-          <div className="absolute inset-0 bg-linear-to-b from-black/15 via-transparent to-black/35 pointer-events-none" />
+          <div className="absolute -top-20 -inset-e-20 w-72 h-72 rounded-full bg-(--color-accent)/18 blur-3xl pointer-events-none" />
+          <div className="absolute -bottom-16 -inset-s-16 w-72 h-72 rounded-full bg-(--color-primary)/20 blur-3xl pointer-events-none" />
+          <div className="absolute inset-0 bg-linear-to-b from-black/20 via-transparent to-black/45 pointer-events-none" />
         </div>
       )}
 
-      <div className="absolute inset-e-4 top-4 z-20 sm:inset-e-6 sm:top-4">
-        <SettingsMenu />
-      </div>
+      <div className="relative z-10 w-full max-w-6xl mx-auto flex flex-col gap-3 sm:gap-3.5">
+        {/* Row 1: Logo + Title/Slogan + Settings Gear in normal flex flow (zero overlap at any width!) */}
+        <div className="flex items-start gap-3 sm:gap-4 min-w-0">
+          <div
+            className="
+              flex items-center justify-center shrink-0
+              h-14 w-14 sm:h-18 sm:w-18 lg:h-20 lg:w-20
+              rounded-xl sm:rounded-2xl
+              border border-white/25
+              bg-black/35 backdrop-blur-xl
+              shadow-[0_8px_24px_rgba(0,0,0,0.35)]
+              overflow-hidden relative
+            "
+          >
+            {logoUrl ? (
+              <Image
+                src={logoUrl}
+                alt={brandName}
+                width={120}
+                height={120}
+                loading="eager"
+                fetchPriority="high"
+                unoptimized={logoUrl.startsWith('data:')}
+                className="w-full h-full object-cover"
+              />
+            ) : (
+              <UtensilsCrossed
+                strokeWidth={2}
+                className="h-6 w-6 sm:h-8 sm:w-8 drop-shadow-md text-white"
+              />
+            )}
+          </div>
 
-      <div className="relative z-10 w-full max-w-7xl mx-auto flex items-center">
-        <div className="flex items-center gap-4 sm:gap-6 min-w-0 flex-1">
-          <div className="flex flex-col items-center shrink-0 gap-2">
-            <div
+          <div className="flex flex-col justify-center min-w-0 flex-1 pt-0.5">
+            <h1
               className="
-                flex items-center justify-center
-                h-16 w-16 sm:h-20 sm:w-20 lg:h-24 lg:w-24
-                rounded-2xl
-                border border-white/25
-                bg-white/10 dark:bg-black/25 backdrop-blur-2xl
-                shadow-[0_10px_28px_rgba(0,0,0,0.3)]
-                ring-1 ring-white/15
-                transition-all duration-300
-                hover:scale-105 hover:border-(--color-primary) hover:shadow-lg
-                overflow-hidden relative
+                text-lg xs:text-xl sm:text-3xl lg:text-4xl
+                font-black tracking-tight leading-snug
+                text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.65)]
+                line-clamp-2
               "
+              style={{ fontFamily: 'var(--font-display)' }}
             >
-              {logoUrl ? (
-                <Image
-                  src={logoUrl}
-                  alt={brandName}
-                  width={120}
-                  height={120}
-                  loading="eager"
-                  fetchPriority="high"
-                  unoptimized={logoUrl.startsWith('data:')}
-                  className="w-full h-full object-cover"
-                />
-              ) : (
-                <UtensilsCrossed
-                  strokeWidth={2.2}
-                  className="h-8 w-8 sm:h-10 sm:w-10 drop-shadow-lg text-white"
-                />
-              )}
-            </div>
+              {brandName}
+            </h1>
 
-            <div className="relative" ref={hoursRef}>
+            {slogan && (
+              <p className="text-xs sm:text-sm font-medium text-white/88 drop-shadow-[0_1px_4px_rgba(0,0,0,0.75)] mt-0.5 line-clamp-2 sm:line-clamp-1 leading-snug">
+                {slogan}
+              </p>
+            )}
+          </div>
+
+          <div className="shrink-0 self-start">
+            <SettingsMenu />
+          </div>
+        </div>
+
+        {/* Subtle Hairline Separator */}
+        <div className="h-px w-full bg-linear-to-r rtl:bg-linear-to-l from-white/22 via-white/12 to-transparent" />
+
+        {/* Row 2: Unified Single-Baseline Action Ribbon (scrollable on mobile without clipping sm: dropdowns!) */}
+        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar sm:overflow-visible sm:flex-wrap pb-0.5 -mx-1 px-1">
+          {/* 1. Open/Closed Status & Operating Hours */}
+          <div className="relative shrink-0" ref={hoursRef}>
+            <button
+              type="button"
+              onClick={() => {
+                setShowHoursPopup((prev) => !prev);
+                setShowBranchesPopup(false);
+                setShowSocialPopup(false);
+              }}
+              className={`focus-ring inline-flex h-9 items-center gap-1.5 px-3 rounded-full text-xs font-bold backdrop-blur-xl shadow-sm border whitespace-nowrap transition-colors cursor-pointer active:scale-95 group ${storeStatusInfo.headerTriggerClass}`}
+              aria-expanded={showHoursPopup}
+              aria-haspopup="dialog"
+              title={t('header.hoursTooltip')}
+            >
+              <span className={`h-2 w-2 rounded-full shrink-0 ${storeStatusInfo.dotColor}`} />
+              <span>{storeStatusInfo.label}</span>
+              <Clock size={12} className="opacity-80 shrink-0" />
+            </button>
+
+            <ResponsivePopoverModal
+              isOpen={showHoursPopup}
+              mounted={mounted}
+              isRTL={isRTL}
+              onClose={() => setShowHoursPopup(false)}
+              closeLabel={t('header.close')}
+              title={t('header.operatingHours')}
+              subtitle={currentBranch?.name || brandName}
+              icon={<Clock size={17} />}
+              headerRight={
+                <div className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border flex items-center gap-1.5 ${storeStatusInfo.popupBadgeClass}`}>
+                  <span className={`h-1.5 w-1.5 rounded-full ${storeStatusInfo.dotColor}`} />
+                  <span>{storeStatusInfo.label}</span>
+                </div>
+              }
+            >
+              <OperatingHoursContent
+                locale={locale}
+                todayIndex={todayIndex}
+                todaySchedule={todaySchedule}
+                activeSchedule={activeSchedule}
+                fullWeeklySchedule={fullWeeklySchedule}
+                isTemporarilyClosed={isTemporarilyClosed}
+                notes={notes}
+              />
+            </ResponsivePopoverModal>
+          </div>
+
+          {/* 2. Branches Selector */}
+          {branches.length > 0 && (
+            <div className="relative shrink-0" ref={branchesRef}>
               <button
                 type="button"
                 onClick={() => {
-                  setShowHoursPopup((prev) => !prev);
-                  setShowBranchesPopup(false);
+                  setShowBranchesPopup((prev) => !prev);
+                  setShowHoursPopup(false);
                   setShowSocialPopup(false);
                 }}
-                className={`focus-ring inline-flex min-h-9 items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold backdrop-blur-xl shadow-md border transition-colors cursor-pointer active:scale-95 group ${storeStatusInfo.headerTriggerClass}`}
-                aria-expanded={showHoursPopup}
+                className={`focus-ring inline-flex h-9 items-center gap-1.5 px-3 rounded-full backdrop-blur-xl border text-xs font-bold whitespace-nowrap transition-all duration-200 cursor-pointer shadow-sm active:scale-95 group ${
+                  showBranchesPopup
+                    ? 'bg-white/22 text-white border-white/50 ring-2 ring-white/25'
+                    : 'bg-black/38 hover:bg-black/52 text-white/95 border-white/22 hover:border-white/40'
+                }`}
+                aria-expanded={showBranchesPopup}
                 aria-haspopup="dialog"
-                title={t('header.hoursTooltip')}
+                aria-label={t('storeInfo.selectBranch')}
               >
-                <span className={`h-2 w-2 rounded-full shadow-sm shrink-0 ${storeStatusInfo.dotColor}`} />
-                <span className="whitespace-nowrap">{storeStatusInfo.label}</span>
-                <Clock size={11} className="opacity-75 group-hover:rotate-12 transition-transform duration-300" />
+                <Store size={13} className="text-white/90 shrink-0" />
+                <span className="truncate max-w-30 sm:max-w-52">
+                  {currentBranch?.name || t('header.branches')}
+                </span>
+                {branches.length > 1 && (
+                  <span className="px-1.5 py-0.5 rounded-full text-[10px] font-extrabold leading-none bg-(--color-primary) text-(--color-on-primary) shrink-0">
+                    {branches.length}
+                  </span>
+                )}
+                <ChevronDown
+                  size={12}
+                  className={`opacity-80 transition-transform duration-200 shrink-0 ${
+                    showBranchesPopup ? 'rotate-180' : ''
+                  }`}
+                />
               </button>
 
               <ResponsivePopoverModal
-                isOpen={showHoursPopup}
+                isOpen={showBranchesPopup}
                 mounted={mounted}
                 isRTL={isRTL}
-                onClose={() => setShowHoursPopup(false)}
+                onClose={() => setShowBranchesPopup(false)}
                 closeLabel={t('header.close')}
-                title={t('header.operatingHours')}
-                subtitle={currentBranch?.name || brandName}
-                icon={<Clock size={17} />}
-                headerRight={
-                  <div className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border flex items-center gap-1.5 ${storeStatusInfo.popupBadgeClass}`}>
-                    <span className={`h-1.5 w-1.5 rounded-full ${storeStatusInfo.dotColor}`} />
-                    <span>{storeStatusInfo.label}</span>
-                  </div>
-                }
+                title={t('header.branchesTitle')}
+                subtitle={`${branches.length} ${
+                  branches.length === 1
+                    ? t('header.availableBranchSingle')
+                    : t('header.availableBranchPlural')
+                }`}
+                icon={<Store size={17} />}
+                desktopWidthClass="sm:w-112.5 md:w-122.5"
               >
-                <OperatingHoursContent
-                  locale={locale}
-                  todayIndex={todayIndex}
-                  todaySchedule={todaySchedule}
-                  activeSchedule={activeSchedule}
-                  fullWeeklySchedule={fullWeeklySchedule}
-                  isTemporarilyClosed={isTemporarilyClosed}
-                  notes={notes}
+                <BranchesContent
+                  branches={branches}
+                  activeBranchId={activeBranchId}
+                  onSelectBranch={(id) => {
+                    setActiveBranchId(id);
+                    setShowBranchesPopup(false);
+                  }}
                 />
               </ResponsivePopoverModal>
             </div>
-          </div>
+          )}
 
-          <div className="flex flex-col justify-center min-w-0 flex-1">
-            <div>
-              <h1
-                className="
-                text-2xl xs:text-3xl sm:text-4xl lg:text-5xl
-                font-black tracking-tight leading-tight
-                text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.6)]
-                truncate max-w-55 xs:max-w-xs sm:max-w-md lg:max-w-xl
-              "
-                style={{ fontFamily: 'var(--font-display)' }}
-              >
-                {brandName}
-              </h1>
+          {/* 3. Rate Experience */}
+          <button
+            type="button"
+            onClick={() => {
+              if (typeof window !== 'undefined') {
+                window.dispatchEvent(new CustomEvent('mot7km:open-review-boost'));
+              }
+            }}
+            className="focus-ring shrink-0 inline-flex h-9 items-center gap-1.5 px-3 rounded-full backdrop-blur-xl border text-xs font-bold whitespace-nowrap transition-all duration-200 cursor-pointer shadow-sm active:scale-95 bg-black/38 hover:bg-black/52 text-white/95 border-white/22 hover:border-amber-300/60"
+            aria-label={isRTL ? 'قيّم تجربتك' : 'Rate your experience'}
+            title={isRTL ? 'قيّم تجربتك' : 'Rate your experience'}
+          >
+            <Star size={13} className="text-amber-400 fill-amber-400 shrink-0" />
+            <span>{isRTL ? 'قيّم تجربتك' : 'Rate Us'}</span>
+          </button>
 
-              {slogan && (
-                <p className="text-xs sm:text-sm font-semibold text-white/90 drop-shadow-[0_1px_4px_rgba(0,0,0,0.7)] mt-0.5 truncate">
-                  {slogan}
-                </p>
-              )}
-            </div>
+          {/* 4. Socials & Share */}
+          <div className="relative shrink-0" ref={socialRef}>
+            <button
+              type="button"
+              onClick={() => {
+                setShowSocialPopup((prev) => !prev);
+                setShowHoursPopup(false);
+                setShowBranchesPopup(false);
+              }}
+              className={`focus-ring inline-flex h-9 items-center gap-1.5 px-3 rounded-full backdrop-blur-xl border text-xs font-bold whitespace-nowrap transition-all duration-200 cursor-pointer shadow-sm active:scale-95 ${
+                showSocialPopup
+                  ? 'bg-white/22 text-white border-white/50 ring-2 ring-white/25'
+                  : 'bg-black/38 hover:bg-black/52 text-white/95 border-white/22 hover:border-white/40'
+              }`}
+              aria-expanded={showSocialPopup}
+              aria-haspopup="dialog"
+              aria-label={t('header.socialChannels')}
+              title={t('header.socialChannels')}
+            >
+              <AtSign size={13} className="text-white/90 shrink-0" />
+              <span>{t('header.socials')}</span>
+            </button>
 
-            <div className="my-2 h-0.5 max-w-xs sm:max-w-xs rounded-full bg-linear-to-r rtl:bg-linear-to-l from-(--color-primary) via-(--color-primary)/40 to-transparent shadow-sm opacity-90" />
-
-            <div className="flex flex-wrap items-center gap-2 text-xs">
-              {branches.length > 0 && (
-                <div className="relative shrink-0" ref={branchesRef}>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setShowBranchesPopup((prev) => !prev);
-                      setShowHoursPopup(false);
-                      setShowSocialPopup(false);
-                    }}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl backdrop-blur-xl border font-bold transition-all duration-200 cursor-pointer shadow-sm active:scale-95 group ${
-                      showBranchesPopup
-                        ? 'bg-white/20 text-white border-(--color-primary) ring-2 ring-(--color-primary)/40 shadow-md'
-                        : 'bg-white/10 hover:bg-white/15 text-white/95 border-white/20 hover:border-white/35'
-                    }`}
-                    aria-expanded={showBranchesPopup}
-                    aria-haspopup="dialog"
-                    aria-label={t('storeInfo.selectBranch')}
-                  >
-                    <Store size={14} className="text-(--color-primary) group-hover:scale-110 transition-transform shrink-0" />
-                    <span className="truncate max-w-32.5 xs:max-w-[180px] sm:max-w-65 md:max-w-[320px]">
-                      {currentBranch?.name || t('header.branches')}
-                    </span>
-                    {branches.length > 1 && (
-                      <span className="ms-1 px-1.5 py-0.5 rounded-md text-[10px] font-black bg-(--color-primary) text-(--color-on-primary) shrink-0 shadow-sm">
-                        {branches.length}
-                      </span>
-                    )}
-                    <ChevronDown
-                      size={12}
-                      className={`opacity-80 transition-transform duration-200 shrink-0 ${
-                        showBranchesPopup ? 'rotate-180' : 'group-hover:translate-y-0.5'
-                      }`}
-                    />
-                  </button>
-
-                  <ResponsivePopoverModal
-                    isOpen={showBranchesPopup}
-                    mounted={mounted}
-                    isRTL={isRTL}
-                    onClose={() => setShowBranchesPopup(false)}
-                    closeLabel={t('header.close')}
-                    title={t('header.branchesTitle')}
-                    subtitle={`${branches.length} ${
-                      branches.length === 1
-                        ? t('header.availableBranchSingle')
-                        : t('header.availableBranchPlural')
-                    }`}
-                    icon={<Store size={17} />}
-                    desktopWidthClass="sm:w-112.5 md:w-122.5"
-                  >
-                    <BranchesContent
-                      branches={branches}
-                      activeBranchId={activeBranchId}
-                      onSelectBranch={(id) => {
-                        setActiveBranchId(id);
-                        setShowBranchesPopup(false);
-                      }}
-                    />
-                  </ResponsivePopoverModal>
-                </div>
-              )}
-
-              <div className="relative shrink-0" ref={socialRef}>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowSocialPopup((prev) => !prev);
-                    setShowHoursPopup(false);
-                    setShowBranchesPopup(false);
-                  }}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl backdrop-blur-xl border font-bold transition-all duration-200 cursor-pointer shadow-sm active:scale-95 group ${
-                    showSocialPopup
-                      ? 'bg-white/20 text-white border-(--color-primary) ring-2 ring-(--color-primary)/40 shadow-md'
-                      : 'bg-white/10 hover:bg-white/15 text-white/95 border-white/20 hover:border-white/35'
-                  }`}
-                  aria-expanded={showSocialPopup}
-                  aria-haspopup="dialog"
-                  aria-label={t('header.socialChannels')}
-                  title={t('header.socialChannels')}
-                >
-                  <AtSign size={13} className="text-(--color-primary) group-hover:scale-110 transition-transform shrink-0" />
-                  <span className="hidden xs:inline text-xs">{t('header.socials')}</span>
-                </button>
-
-                <ResponsivePopoverModal
-                  isOpen={showSocialPopup}
-                  mounted={mounted}
-                  isRTL={isRTL}
-                  onClose={() => setShowSocialPopup(false)}
-                  closeLabel={t('header.close')}
-                  title={t('header.socialChannels')}
-                  subtitle={brandName}
-                  icon={<AtSign size={17} />}
-                  desktopWidthClass="w-92.5 md:w-100"
-                >
-                  <SocialLinksContent
-                    phone={phone}
-                    copiedLink={copiedLink}
-                    onCopyLink={handleCopyLink}
-                    socialList={socialList}
-                  />
-                </ResponsivePopoverModal>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => {
-                  if (typeof window !== 'undefined') {
-                    window.dispatchEvent(new CustomEvent('mot7km:open-review-boost'));
-                  }
-                }}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl backdrop-blur-xl border font-bold transition-all duration-200 cursor-pointer shadow-sm active:scale-95 bg-white/10 hover:bg-white/20 text-white/95 border-white/20 hover:border-amber-300/60 group"
-                aria-label={isRTL ? 'قيّم تجربتك' : 'Rate your experience'}
-                title={isRTL ? 'قيّم تجربتك' : 'Rate your experience'}
-              >
-                <Star size={13} className="text-amber-300 fill-amber-300 group-hover:scale-110 transition-transform shrink-0" />
-                <span className="text-xs">{isRTL ? 'قيّم تجربتك' : 'Rate Us'}</span>
-              </button>
-            </div>
+            <ResponsivePopoverModal
+              isOpen={showSocialPopup}
+              mounted={mounted}
+              isRTL={isRTL}
+              onClose={() => setShowSocialPopup(false)}
+              closeLabel={t('header.close')}
+              title={t('header.socialChannels')}
+              subtitle={brandName}
+              icon={<AtSign size={17} />}
+              desktopWidthClass="w-92.5 md:w-100"
+            >
+              <SocialLinksContent
+                phone={phone}
+                copiedLink={copiedLink}
+                onCopyLink={handleCopyLink}
+                socialList={socialList}
+              />
+            </ResponsivePopoverModal>
           </div>
         </div>
       </div>
