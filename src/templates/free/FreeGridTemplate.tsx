@@ -79,7 +79,7 @@ export function FreeGridTemplate({
           </button>
 
           {discount !== null && (
-            <span className="pointer-events-none absolute top-2 inset-s-2 z-10 rounded-full bg-(--color-danger) px-2 py-0.5 text-[11px] font-bold text-white shadow-sm">
+            <span className="pointer-events-none absolute top-2 inset-s-2 z-10 rounded-md bg-(--color-sale-bg) px-2 py-0.5 text-[11px] font-extrabold text-(--color-sale-text) shadow-sm">
               {t('templates.saleOff', { percent: discount })}
             </span>
           )}

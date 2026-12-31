@@ -138,40 +138,39 @@ export const GridProductCard = memo(function GridProductCard({
           {/* Cinematic gradient overlay at base of image */}
           <div className="absolute inset-0 bg-linear-to-t from-black/55 via-black/10 to-black/20 opacity-60 group-hover:opacity-75 transition-opacity duration-300 pointer-events-none" />
 
-          {/* ── Overlaid Badge: Top Start (Unavailable, Featured or Category) ── */}
-          <div className="absolute top-2.5 inset-s-2.5 z-10 flex items-center gap-1.5 pointer-events-none max-w-[65%]">
+          {/* ── Overlaid Badge: Top Start (Unavailable, Discount, Featured or Category) ── */}
+          <div className="absolute top-2 inset-s-2 z-10 flex items-center gap-1.5 pointer-events-none max-w-[78%]">
             {!isAvailable ? (
-              <span className="inline-flex items-center px-2.5 py-0.5 sm:py-1 rounded-full text-[10px] sm:text-[11px] font-bold bg-rose-600/90 text-white shadow-md backdrop-blur-md">
+              <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] sm:text-[11px] font-bold bg-rose-600/90 text-white shadow-md backdrop-blur-md">
                 {isRTL ? 'غير متاح' : 'Unavailable'}
               </span>
             ) : discount !== null ? (
-              <span className="inline-flex items-center px-2.5 py-0.5 sm:py-1 rounded-full text-[10px] sm:text-[11px] font-bold bg-(--color-danger) text-white shadow-md">
+              <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] sm:text-[11px] font-extrabold bg-(--color-sale-bg) text-(--color-sale-text) shadow-md">
                 {t('templates.saleOff', { percent: discount })}
               </span>
             ) : product.featured ? (
               <span
-                className="inline-flex items-center gap-1 px-2.5 py-0.5 sm:py-1 rounded-full text-[10px] sm:text-[11px] font-bold tracking-wide uppercase text-white shadow-md backdrop-blur-md"
-                style={{ background: 'var(--gradient-primary)' }}
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] sm:text-[11px] font-bold tracking-wide uppercase text-(--color-on-primary) bg-(--color-primary) shadow-md"
               >
-                <Sparkles size={11} className="fill-white shrink-0" />
+                <Sparkles size={11} className="shrink-0" />
                 <span className="truncate">{t('home.bestSeller') || 'Special'}</span>
               </span>
             ) : product.category ? (
-              <span className="inline-flex items-center px-2.5 py-0.5 sm:py-1 rounded-full text-[9px] sm:text-[10px] font-bold tracking-wider uppercase backdrop-blur-md bg-black/45 text-white/95 border border-white/20 shadow-sm truncate">
+              <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[9px] sm:text-[10px] font-bold tracking-wider uppercase backdrop-blur-md bg-black/55 text-white/95 border border-white/15 shadow-sm truncate">
                 {product.category}
               </span>
             ) : null}
           </div>
 
-          {/* ── Overlaid Badge: Top End (Star Rating) ── */}
+          {/* ── Overlaid Badge: Bottom End (Star Rating — zero clash with Top-Start badge!) ── */}
           {hasRating && (
-            <div className="absolute top-2.5 inset-e-2.5 z-10 pointer-events-none">
+            <div className="absolute bottom-2 inset-e-2 z-10 pointer-events-none">
               <div
-                className="inline-flex items-center gap-1 px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full text-[10px] sm:text-[11px] font-bold backdrop-blur-md bg-black/45 text-white border border-white/20 shadow-sm"
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] sm:text-[11px] font-bold backdrop-blur-md bg-black/65 text-white border border-white/15 shadow-sm"
                 aria-label={t('productCard.ratingOutOfFive', { rating: product.rating })}
               >
                 <Star size={11} className="text-amber-400 fill-amber-400 shrink-0" />
-                <span>{product.rating}</span>
+                <span className="tabular-nums">{product.rating}</span>
                 {reviewCount > 0 && (
                   <span className="text-[9px] text-white/70 font-normal hidden sm:inline">
                     ({reviewCount})
@@ -208,11 +207,11 @@ export const GridProductCard = memo(function GridProductCard({
           {/* ── 3. Footer Bar: Price & Action Trigger ── */}
           <div className="mt-auto pt-2.5 sm:pt-3 flex items-center justify-between border-t border-(--color-border)/60 dark:border-white/6 gap-2">
             <div className="flex flex-col min-w-0">
-              <span className="font-extrabold text-sm sm:text-base md:text-lg tabular-nums text-(--color-text-primary) tracking-tight truncate">
+              <span className="font-extrabold text-sm sm:text-base tabular-nums text-(--color-text-primary) tracking-tight whitespace-nowrap">
                 {product.price}
               </span>
               {discount !== null && product.compareAtPrice && (
-                <span className="text-[11px] line-through tabular-nums text-(--color-text-muted) truncate">
+                <span className="text-[11px] line-through tabular-nums text-(--color-text-muted) whitespace-nowrap">
                   {formatCurrencyPrice(product.compareAtPrice, currencyLabel)}
                 </span>
               )}
@@ -225,32 +224,31 @@ export const GridProductCard = memo(function GridProductCard({
                     type="button"
                     onClick={handleQuickAdd}
                     className="focus-ring inline-flex items-center justify-center gap-1.5
-                      w-11 h-11 sm:w-auto min-h-11 px-0 sm:px-3.5 py-1.5 rounded-full
-                      text-xs sm:text-sm font-bold
-                      bg-(--color-primary)/10 text-(--color-primary)
-                      border border-(--color-primary)/25
+                      h-10 w-10 sm:w-auto px-0 sm:px-3 rounded-lg
+                      text-xs sm:text-sm font-bold whitespace-nowrap
+                      bg-(--color-primary)/14 text-(--color-primary)
+                      border border-(--color-primary)/30
                       hover:bg-(--color-primary) hover:text-(--color-on-primary) hover:border-(--color-primary)
-                      hover:shadow-[0_4px_16px_rgba(0,0,0,0.15)]
-                      active:scale-95 transition-[background-color,color,transform,box-shadow] duration-200 ease-out
-                      cursor-pointer shadow-sm"
+                      active:scale-95 transition-[background-color,color,transform] duration-200 ease-out
+                      cursor-pointer shadow-xs"
                     aria-label={t('productCard.customizeSpecific', { name: product.name })}
                     title={t('productCard.customize')}
                   >
-                    <SlidersHorizontal size={15} className="sm:w-4 sm:h-4 shrink-0" />
-                    <span className="hidden sm:inline">+ {t('productCard.addToCart')}</span>
+                    <SlidersHorizontal size={15} className="shrink-0" />
+                    <span className="hidden sm:inline">{t('templates.customizeAdd')}</span>
                   </button>
                 ) : (
                   <button
                     onClick={handleQuickAdd}
                     type="button"
                     className={`focus-ring inline-flex items-center justify-center gap-1.5
-                      w-11 h-11 sm:w-auto min-h-11 px-0 sm:px-3.5 py-1.5 rounded-full
-                      text-xs sm:text-sm font-bold
-                      transition-[background-color,color,transform,box-shadow] duration-200 ease-out cursor-pointer active:scale-95 shadow-sm
+                      h-10 w-10 sm:w-auto px-0 sm:px-3 rounded-lg
+                      text-xs sm:text-sm font-bold whitespace-nowrap
+                      transition-[background-color,color,transform] duration-200 ease-out cursor-pointer active:scale-95 shadow-xs
                       ${
                         justAdded
-                          ? 'bg-emerald-700 text-white border border-emerald-700 scale-105 shadow-md'
-                          : 'bg-(--color-primary) text-(--color-on-primary) hover:brightness-105 hover:shadow-[0_6px_20px_rgba(0,0,0,0.18)]'
+                          ? 'bg-emerald-700 text-white border border-emerald-700'
+                          : 'bg-(--color-primary) text-(--color-on-primary) hover:brightness-108'
                       }`}
                     aria-label={t('productCard.addToCartSpecific', { name: product.name })}
                     title={t('productCard.addToCart')}
@@ -263,7 +261,7 @@ export const GridProductCard = memo(function GridProductCard({
                     ) : (
                       <>
                         <ShoppingBag size={15} className="shrink-0" />
-                        <span className="hidden sm:inline">+ {t('productCard.addToCart')}</span>
+                        <span className="hidden sm:inline">{t('templates.add')}</span>
                       </>
                     )}
                   </button>

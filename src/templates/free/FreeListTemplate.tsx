@@ -80,7 +80,10 @@ export function FreeListTemplate({
             )}
 
             {discount !== null && (
-              <span className="absolute top-1.5 inset-s-1.5 rounded-md bg-(--color-danger) px-1.5 py-0.5 text-[10px] font-bold text-white shadow-xs">
+              <span
+                dir="ltr"
+                className="absolute top-1.5 inset-s-1.5 rounded-md bg-(--color-sale-bg) px-1.5 py-0.5 text-[10px] font-extrabold text-(--color-sale-text) shadow-sm"
+              >
                 -{discount}%
               </span>
             )}

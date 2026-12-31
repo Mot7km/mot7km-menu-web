@@ -471,7 +471,7 @@
     "pricesIn": "Prices in {currency}",
     "searchToggle": "Search menu",
     "clearSearch": "Clear search",
-    "customizeAdd": "Customize +",
+    "customizeAdd": "Customize",
     "itemsCount": "{count} items"
   }
 }

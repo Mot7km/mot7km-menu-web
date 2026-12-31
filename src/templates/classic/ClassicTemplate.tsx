@@ -4,6 +4,7 @@ import { useMemo } from 'react';
 import { useTranslations } from 'next-intl';
 import Categories from '@/components/features/PromotionalCategories';
 import ListContainer from '@/components/common/ListContainer';
+import SearchBar from '@/components/common/SearchBar';
 import { PromotionalCarousel } from '@/components/features/PromotionalCarousel';
 import { CarouselSkeleton, CategoriesSkeleton } from '@/components/skeletons';
 import type { TemplateViewProps } from '@/templates/types';
@@ -71,26 +72,28 @@ export function ClassicTemplate({
         className={`relative w-full px-4 pb-8 sm:px-6 lg:px-8 ${!hasPromos && !loading ? 'pt-5 sm:pt-6' : ''}`}
       >
         <div className="mx-auto max-w-5xl md:max-w-6xl space-y-4">
-          {/* Show circular visual avatars above-the-fold ONLY when the store uploaded category photos */}
-          {hasCategoryImages && (
-            <div className="pb-1">
-              <Categories
+          {/* Render strictly ONE category navigator — NEVER duplicate avatars + pills! */}
+          {categories.length > 0 ? (
+            hasCategoryImages ? (
+              <div className="space-y-2.5">
+                <SearchBar value={searchQuery} onChange={onSearchChange} />
+                <div className="sticky top-0 z-20 -mx-4 px-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 py-1.5 bg-(--color-background)/94 backdrop-blur-xl border-b border-(--color-border)/60">
+                  <Categories
+                    categories={categories}
+                    activeCategory={activeCategory}
+                    onSelectCategory={onSelectCategory}
+                  />
+                </div>
+              </div>
+            ) : (
+              <TemplateStickyControls
                 categories={categories}
                 activeCategory={activeCategory}
                 onSelectCategory={onSelectCategory}
+                searchQuery={searchQuery}
+                onSearchChange={onSearchChange}
               />
-            </div>
-          )}
-
-          {/* Compact 58px Sticky Pill Bar + Search (never blocks 30% of mobile/laptop height!) */}
-          {categories.length > 0 ? (
-            <TemplateStickyControls
-              categories={categories}
-              activeCategory={activeCategory}
-              onSelectCategory={onSelectCategory}
-              searchQuery={searchQuery}
-              onSearchChange={onSearchChange}
-            />
+            )
           ) : loading ? (
             <CategoriesSkeleton />
           ) : null}

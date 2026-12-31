@@ -212,9 +212,12 @@ export function contrast(first: string, second: string): number {
 }
 
 export function contrastText(background: string): string {
-  return contrast(background, "#0F172A") >= contrast(background, "#FFFFFF")
-    ? "#0F172A"
-    : "#FFFFFF";
+  const whiteContrast = contrast(background, "#FFFFFF");
+  const darkContrast = contrast(background, "#0F172A");
+  // Prefer crisp white text on rich saturated hospitality brand colors (crimson, emerald, ocean, amber);
+  // switch to deep slate only when the fill is genuinely bright/pastel (gold, light sky, yellow).
+  if (whiteContrast >= 3.8) return "#FFFFFF";
+  return darkContrast >= whiteContrast ? "#0F172A" : "#FFFFFF";
 }
 
 /**
@@ -316,16 +319,16 @@ export function derivePalettesFrom3Colors(
       ? mixHex(primary, "#475569", 0.86)
       : "#CBD5E1";
 
-  const darkBackground = mixHex("#0B0F19", primary, 0.08);
-  const darkSurface = mixHex("#141C2B", primary, 0.1);
-  const darkSurfaceSubtle = mixHex("#1E293B", secondary, 0.14);
+  const darkBackground = mixHex("#090C14", primary, 0.04);
+  const darkSurface = mixHex("#131722", primary, 0.05);
+  const darkSurfaceSubtle = mixHex("#1C2130", primary, 0.06);
   const darkText = "#F8FAFC";
 
-  const rawDarkPrimary = adjustHex(primary, 12);
+  // Keep vivid brand colors rich & appetizing; lighten only if too dark to read on #131722
   const safeDarkPrimary =
-    contrast(rawDarkPrimary, darkSurface) >= 3.2
-      ? rawDarkPrimary
-      : mixHex(rawDarkPrimary, "#FFFFFF", 0.3);
+    contrast(primary, darkSurface) >= 3.0
+      ? primary
+      : mixHex(primary, "#FFFFFF", 0.28);
 
   const light: ResolvedColorPalette = {
     primary,
@@ -337,7 +340,7 @@ export function derivePalettesFrom3Colors(
     surfaceSubtle: lightSurfaceSubtle,
     textPrimary: lightText,
     textSecondary: lightTextSecondary,
-    border: withAlpha(primary, 0.15),
+    border: withAlpha(primary, 0.14),
     accent,
   };
 
@@ -351,7 +354,7 @@ export function derivePalettesFrom3Colors(
     surfaceSubtle: darkSurfaceSubtle,
     textPrimary: darkText,
     textSecondary: "#CBD5E1",
-    border: withAlpha(safeDarkPrimary, 0.2),
+    border: "rgba(255, 255, 255, 0.09)",
     accent: adjustHex(accent, 10),
   };
 

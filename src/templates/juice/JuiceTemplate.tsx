@@ -100,22 +100,21 @@ export function JuiceTemplate({
     return (
       <article
         key={product.id}
-        className={`group flex flex-col overflow-hidden rounded-3xl border border-(--color-border) bg-(--color-surface) shadow-xs transition-all duration-200 hover:border-(--color-primary)/50 hover:shadow-md ${
+        className={`group flex flex-col overflow-hidden rounded-2xl border border-(--color-border) bg-(--color-surface) shadow-xs transition-all duration-200 hover:border-(--color-primary)/50 hover:shadow-md ${
           unavailable ? 'opacity-60' : ''
         }`}
       >
-        {/* Balanced Square/Fresh Aspect Ratio (Zero harsh side-cropping on smoothie bowls!) */}
         <button
           type="button"
           onClick={() => onOpenProduct(product.id)}
-          className="relative aspect-[4/4.1] sm:aspect-square w-full overflow-hidden bg-(--color-surface-subtle) cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-(--color-primary)"
+          className="relative aspect-[4/3.6] sm:aspect-square w-full overflow-hidden bg-(--color-surface-subtle) cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-(--color-primary)"
         >
           {product.image ? (
             <Image
               src={product.image}
               alt={product.name}
               fill
-              sizes="(max-width: 349px) 92vw, (max-width: 767px) 46vw, (max-width: 1023px) 31vw, 265px"
+              sizes="(max-width: 339px) 92vw, (max-width: 767px) 46vw, (max-width: 1023px) 31vw, 265px"
               className="object-cover transition-transform duration-300 md:group-hover:scale-105"
             />
           ) : (
@@ -124,52 +123,71 @@ export function JuiceTemplate({
             </div>
           )}
 
-          {/* Top-Start Dietary / Discount Pills */}
-          <div className="absolute top-2.5 inset-s-2.5 flex flex-wrap items-center gap-1 max-w-[75%]">
+          <div className="pointer-events-none absolute inset-0 bg-linear-to-t from-black/45 via-transparent to-black/15" />
+
+          {/* Top-Start Discount / Dietary Pills */}
+          <div className="absolute top-2 inset-s-2 flex flex-wrap items-center gap-1 max-w-[78%]">
             {discount !== null && (
-              <span className="rounded-full bg-(--color-danger) px-2.5 py-0.5 text-[11px] font-extrabold text-white shadow-sm">
+              <span
+                dir="ltr"
+                className="rounded-md bg-(--color-sale-bg) px-2 py-0.5 text-[11px] font-extrabold text-(--color-sale-text) shadow-sm"
+              >
                 -{discount}%
               </span>
             )}
             {product.dietaryTags?.slice(0, 2).map((tag) => (
               <span
                 key={tag}
-                className="rounded-full bg-(--color-surface)/94 px-2.5 py-0.5 text-[11px] font-bold text-(--color-text-primary) backdrop-blur-sm shadow-xs truncate"
+                className="rounded-md bg-black/62 px-2 py-0.5 text-[10.5px] font-bold text-white backdrop-blur-md truncate"
               >
                 {tag}
               </span>
             ))}
           </div>
 
-          {/* Bottom-Start Calories Pill (Core Juice & Healthy Feature!) */}
+          {/* Bottom-Start Calories Pill */}
           {product.calories ? (
-            <span className="absolute bottom-2.5 inset-s-2.5 inline-flex items-center gap-1 rounded-full bg-black/65 px-2.5 py-0.5 text-[11px] font-bold text-white backdrop-blur-md tabular-nums">
+            <span className="absolute bottom-2 inset-s-2 inline-flex items-center gap-1 rounded-md bg-black/68 px-2 py-0.5 text-[11px] font-bold text-white backdrop-blur-md tabular-nums">
               <Flame className="h-3 w-3 text-amber-400 shrink-0" aria-hidden="true" />
               <span>{t('templates.calories', { count: product.calories })}</span>
             </span>
           ) : null}
         </button>
 
-        <div className="flex flex-1 flex-col justify-between gap-3 p-3.5">
+        {/* Clean Uniform Card Body — Dedicated Price Row ABOVE CTA (Never wraps button text!) */}
+        <div className="flex flex-1 flex-col justify-between gap-2.5 p-3">
           <button
             type="button"
             onClick={() => onOpenProduct(product.id)}
             className="text-start cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--color-primary) rounded"
           >
-            <h3 className="text-sm sm:text-base font-extrabold text-(--color-text-primary) line-clamp-2 leading-snug">
+            <h3 className="text-sm font-extrabold text-(--color-text-primary) line-clamp-2 leading-snug">
               {product.name}
             </h3>
             {product.description && (
-              <p className="mt-1 text-xs text-(--color-text-secondary) line-clamp-2 leading-relaxed">
+              <p className="mt-1 text-xs text-(--color-text-secondary) line-clamp-2 leading-snug">
                 {product.description}
               </p>
             )}
           </button>
 
-          <div className="space-y-2">
+          <div className="mt-auto space-y-2 pt-2 border-t border-(--color-border)/50">
+            <div className="flex items-baseline gap-1.5 min-w-0">
+              <span className="text-sm sm:text-base font-extrabold tabular-nums text-(--color-text-primary) whitespace-nowrap">
+                {displayPrice > 0
+                  ? formatCurrencyPrice(displayPrice, currencyLabel)
+                  : t('productPage.noPrice')}
+              </span>
+              {discount !== null && product.compareAtPrice && (
+                <span className="text-xs line-through tabular-nums text-(--color-text-muted) whitespace-nowrap">
+                  {formatCurrencyPrice(product.compareAtPrice, currencyLabel)}
+                </span>
+              )}
+            </div>
+
             {variants.length > 0 && (
               <div
-                className="grid gap-1 rounded-xl border border-(--color-border) bg-(--color-surface-subtle) p-1"
+                className="grid gap-1 rounded-lg border border-(--color-border) bg-(--color-surface-subtle) p-1"
                 style={{
                   gridTemplateColumns: `repeat(${variants.length}, minmax(0, 1fr))`,
                 }}
@@ -187,7 +205,7 @@ export function JuiceTemplate({
                           [product.id]: variant.id,
                         }))
                       }
-                      className={`min-h-10 rounded-lg px-1.5 text-xs font-bold transition-colors cursor-pointer truncate focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--color-primary) ${
+                      className={`min-h-9 rounded-md px-1 text-xs font-bold transition-colors cursor-pointer truncate focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--color-primary) ${
                         active
                           ? 'bg-(--color-primary) text-(--color-on-primary) shadow-xs'
                           : 'text-(--color-text-secondary) hover:text-(--color-text-primary)'
@@ -201,57 +219,48 @@ export function JuiceTemplate({
             )}
 
             {unavailable ? (
-              <div className="flex min-h-11 items-center justify-center rounded-xl bg-(--color-surface-subtle) px-3 text-xs font-bold text-(--color-text-secondary)">
+              <div className="flex h-10 items-center justify-center rounded-lg bg-(--color-surface-subtle) px-3 text-xs font-bold text-(--color-text-secondary)">
                 {t('templates.unavailable')}
               </div>
             ) : qty > 0 && !needsCustomizeModal ? (
-              <div className="flex min-h-11 w-full items-center justify-between rounded-xl bg-(--color-primary) text-(--color-on-primary) shadow-xs">
+              <div className="flex h-10 w-full items-center justify-between rounded-lg bg-(--color-primary) text-(--color-on-primary) shadow-xs">
                 <button
                   type="button"
                   aria-label={t('cart.decreaseQuantity')}
                   onClick={handleDecrement}
-                  className="flex min-h-11 min-w-11 items-center justify-center rounded-s-xl hover:opacity-85 cursor-pointer active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white"
+                  className="flex h-10 min-w-10 items-center justify-center rounded-s-lg hover:opacity-85 cursor-pointer active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white"
                 >
-                  <Minus className="h-4 w-4" aria-hidden="true" />
+                  <Minus className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
-                <span className="text-xs font-extrabold tabular-nums truncate px-1">
-                  {qty} ×{' '}
-                  {displayPrice > 0
-                    ? formatCurrencyPrice(displayPrice, currencyLabel)
-                    : ''}
-                </span>
+                <span className="text-xs font-extrabold tabular-nums px-1">{qty}</span>
                 <button
                   type="button"
                   aria-label={t('cart.increaseQuantity')}
                   onClick={handleAdd}
-                  className="flex min-h-11 min-w-11 items-center justify-center rounded-e-xl hover:opacity-85 cursor-pointer active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white"
+                  className="flex h-10 min-w-10 items-center justify-center rounded-e-lg hover:opacity-85 cursor-pointer active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white"
                 >
-                  <Plus className="h-4 w-4" aria-hidden="true" />
+                  <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
               </div>
             ) : (
               <button
                 type="button"
                 onClick={handleAdd}
-                className="flex min-h-11 w-full items-center justify-between gap-2 rounded-xl bg-(--color-primary) px-3.5 text-xs sm:text-sm font-extrabold text-(--color-on-primary) shadow-xs transition-opacity hover:opacity-92 cursor-pointer active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--color-primary) focus-visible:ring-offset-2"
+                className="flex h-10 w-full items-center justify-center gap-1.5 rounded-lg bg-(--color-primary) px-3 text-xs font-extrabold text-(--color-on-primary) whitespace-nowrap shadow-xs transition-all hover:brightness-108 cursor-pointer active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--color-primary)"
               >
-                <span className="inline-flex items-center gap-1.5">
-                  {needsCustomizeModal && (
-                    <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  )}
-                  <span>
-                    {qty > 0
-                      ? t('templates.inCart', { count: qty })
-                      : needsCustomizeModal
-                        ? t('templates.customizeAdd')
-                        : t('templates.add')}
+                {needsCustomizeModal ? (
+                  <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                ) : (
+                  <Plus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                )}
+                <span>
+                  {needsCustomizeModal ? t('templates.customizeAdd') : t('templates.add')}
+                </span>
+                {qty > 0 && (
+                  <span className="inline-flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-black/25 px-1 text-[10px] font-extrabold tabular-nums">
+                    {qty}
                   </span>
-                </span>
-                <span className="tabular-nums whitespace-nowrap">
-                  {displayPrice > 0
-                    ? formatCurrencyPrice(displayPrice, currencyLabel)
-                    : t('productPage.noPrice')}
-                </span>
+                )}
               </button>
             )}
           </div>
@@ -287,14 +296,14 @@ export function JuiceTemplate({
                   {t('templates.itemsCount', { count: items.length })}
                 </span>
               </div>
-              <div className="grid grid-cols-1 min-[350px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5 sm:gap-4">
+              <div className="grid grid-cols-1 min-[340px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
                 {items.map(renderJuiceCard)}
               </div>
             </div>
           ))}
         </div>
       ) : (
-        <div className="grid grid-cols-1 min-[350px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5 sm:gap-4">
+        <div className="grid grid-cols-1 min-[340px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
           {filteredProducts.map(renderJuiceCard)}
         </div>
       )}

@@ -192,12 +192,12 @@ export const HorizontalProductCard = memo(function HorizontalProductCard({
               flex items-center justify-between gap-1.5 sm:gap-2
               border-t border-(--color-border)/50"
           >
-            <div className="flex items-baseline gap-1.5 min-w-0">
-              <span className="font-extrabold text-sm sm:text-base md:text-lg tabular-nums text-(--color-text-primary) truncate">
+            <div className="flex flex-col min-w-0">
+              <span className="font-extrabold text-sm sm:text-base tabular-nums text-(--color-text-primary) whitespace-nowrap">
                 {product.price}
               </span>
               {discount !== null && product.compareAtPrice && (
-                <span className="text-xs line-through tabular-nums text-(--color-text-muted) truncate">
+                <span className="text-[11px] line-through tabular-nums text-(--color-text-muted) whitespace-nowrap">
                   {formatCurrencyPrice(product.compareAtPrice, currencyLabel)}
                 </span>
               )}
@@ -209,22 +209,20 @@ export const HorizontalProductCard = memo(function HorizontalProductCard({
                   type="button"
                   onClick={handleQuickAdd}
                   className="focus-ring pointer-events-auto shrink-0
-                    min-h-11 min-w-11
-                    px-3 sm:px-3.5 py-1.5 rounded-full
+                    h-10 min-w-10
+                    px-3 rounded-lg
                     inline-flex items-center justify-center gap-1.5
-                    text-xs sm:text-sm font-bold
-                    bg-(--color-primary)/10 text-(--color-primary)
-                    border border-(--color-primary)/25
-                    hover:bg-(--color-primary) hover:text-(--color-on-primary)
-                    hover:border-(--color-primary)
-                    active:scale-95 transition-[background-color,color,transform] duration-200 ease-out
-                    cursor-pointer shadow-sm"
+                    text-xs font-bold whitespace-nowrap
+                    bg-(--color-primary) text-(--color-on-primary)
+                    hover:brightness-108
+                    active:scale-95 transition-[filter,transform] duration-200 ease-out
+                    cursor-pointer shadow-xs"
                   aria-label={t('productCard.customizeSpecific', { name: product.name })}
                   title={t('productCard.customize')}
                 >
-                  <SlidersHorizontal size={14} />
-                  <span className="hidden min-[400px]:inline">
-                    + {t('productCard.addToCart')}
+                  <SlidersHorizontal size={14} className="shrink-0" />
+                  <span className="hidden min-[380px]:inline">
+                    {t('templates.customizeAdd')}
                   </span>
                 </button>
               ) : (
@@ -232,31 +230,31 @@ export const HorizontalProductCard = memo(function HorizontalProductCard({
                   onClick={handleQuickAdd}
                   type="button"
                   className={`focus-ring pointer-events-auto shrink-0
-                    min-h-11 min-w-11
-                    px-3 sm:px-3.5 py-1.5 rounded-full
+                    h-10 min-w-10
+                    px-3 rounded-lg
                     inline-flex items-center justify-center gap-1.5
-                    text-xs sm:text-sm font-bold
-                    transition-[background-color,color,transform] duration-200 ease-out cursor-pointer active:scale-95 shadow-sm
+                    text-xs font-bold whitespace-nowrap
+                    transition-[background-color,color,transform,filter] duration-200 ease-out cursor-pointer active:scale-95 shadow-xs
                     ${
                       justAdded
-                        ? 'bg-emerald-700 text-white border border-emerald-700 scale-105'
-                        : 'bg-(--color-primary)/10 text-(--color-primary) border border-(--color-primary)/25 hover:bg-(--color-primary) hover:text-(--color-on-primary) hover:border-(--color-primary)'
+                        ? 'bg-emerald-700 text-white'
+                        : 'bg-(--color-primary) text-(--color-on-primary) hover:brightness-108'
                     }`}
                   aria-label={t('productCard.addToCartSpecific', { name: product.name })}
                   title={t('productCard.addToCart')}
                 >
                   {justAdded ? (
                     <>
-                      <Check size={14} className="animate-scale-in" strokeWidth={2.5} />
-                      <span className="hidden min-[400px]:inline">
+                      <Check size={14} className="animate-scale-in shrink-0" strokeWidth={2.5} />
+                      <span className="hidden min-[380px]:inline">
                         {t('productCard.added')}
                       </span>
                     </>
                   ) : (
                     <>
-                      <ShoppingBag size={14} />
-                      <span className="hidden min-[400px]:inline">
-                        + {t('productCard.addToCart')}
+                      <ShoppingBag size={14} className="shrink-0" />
+                      <span className="hidden min-[380px]:inline">
+                        {t('templates.add')}
                       </span>
                     </>
                   )}

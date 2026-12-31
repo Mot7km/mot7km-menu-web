@@ -113,7 +113,7 @@ export function BakeryTemplate({
     return (
       <article
         key={product.id}
-        className={`group overflow-hidden rounded-3xl border border-(--color-border) bg-(--color-surface) shadow-xs transition-all duration-200 hover:border-(--color-primary)/50 hover:shadow-md ${
+        className={`group overflow-hidden rounded-2xl border border-(--color-border) bg-(--color-surface) shadow-xs transition-all duration-200 hover:border-(--color-primary)/50 hover:shadow-md ${
           isHero
             ? 'md:grid md:grid-cols-12 md:items-stretch'
             : 'flex flex-col justify-between'
@@ -167,7 +167,10 @@ export function BakeryTemplate({
           </div>
 
           {discount !== null && (
-            <span className="absolute top-2.5 inset-e-2.5 rounded-full bg-(--color-danger) px-2.5 py-0.5 text-[11px] font-extrabold text-white shadow-sm">
+            <span
+              dir="ltr"
+              className="absolute top-2.5 inset-e-2.5 rounded-md bg-(--color-sale-bg) px-2 py-0.5 text-[11px] font-extrabold text-(--color-sale-text) shadow-sm"
+            >
               -{discount}%
             </span>
           )}
@@ -232,7 +235,7 @@ export function BakeryTemplate({
                           [product.id]: variant.id,
                         }))
                       }
-                      className={`min-h-10 rounded-xl border px-3 py-1.5 text-xs font-bold transition-colors cursor-pointer active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--color-primary) ${
+                      className={`h-10 rounded-lg border px-3 text-xs font-bold whitespace-nowrap transition-colors cursor-pointer active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--color-primary) ${
                         active
                           ? 'border-transparent bg-(--color-primary) text-(--color-on-primary) shadow-xs'
                           : 'border-(--color-border) bg-(--color-surface-subtle) text-(--color-text-secondary) hover:border-(--color-primary)/60 hover:text-(--color-text-primary)'
@@ -251,20 +254,20 @@ export function BakeryTemplate({
           </div>
 
           {unavailable ? (
-            <div className="flex min-h-11 items-center justify-center rounded-xl bg-(--color-surface-subtle) px-4 text-xs font-bold text-(--color-text-secondary)">
+            <div className="flex h-10 items-center justify-center rounded-lg bg-(--color-surface-subtle) px-4 text-xs font-bold text-(--color-text-secondary)">
               {t('templates.unavailable')}
             </div>
           ) : qty > 0 && !needsCustomizeModal ? (
-            <div className="flex min-h-11 w-full items-center justify-between rounded-xl bg-(--color-primary) text-(--color-on-primary) shadow-xs">
+            <div className="flex h-10 w-full items-center justify-between rounded-lg bg-(--color-primary) text-(--color-on-primary) shadow-xs">
               <button
                 type="button"
                 aria-label={t('cart.decreaseQuantity')}
                 onClick={handleDecrement}
-                className="flex min-h-11 min-w-11 items-center justify-center rounded-s-xl hover:opacity-85 cursor-pointer active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white"
+                className="flex h-10 min-w-10 items-center justify-center rounded-s-lg hover:opacity-85 cursor-pointer active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white"
               >
                 <Minus className="h-4 w-4" aria-hidden="true" />
               </button>
-              <span className="text-xs sm:text-sm font-extrabold tabular-nums truncate px-2">
+              <span className="text-xs font-extrabold tabular-nums whitespace-nowrap px-2">
                 {t('templates.inCart', { count: qty })} ·{' '}
                 {formatCurrencyPrice(displayPrice * qty, currencyLabel)}
               </span>
@@ -272,7 +275,7 @@ export function BakeryTemplate({
                 type="button"
                 aria-label={t('cart.increaseQuantity')}
                 onClick={handleAdd}
-                className="flex min-h-11 min-w-11 items-center justify-center rounded-e-xl hover:opacity-85 cursor-pointer active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white"
+                className="flex h-10 min-w-10 items-center justify-center rounded-e-lg hover:opacity-85 cursor-pointer active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white"
               >
                 <Plus className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -281,18 +284,21 @@ export function BakeryTemplate({
             <button
               type="button"
               onClick={handleAdd}
-              className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-(--color-primary) px-4 text-xs sm:text-sm font-extrabold text-(--color-on-primary) shadow-xs transition-opacity hover:opacity-92 cursor-pointer active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--color-primary) focus-visible:ring-offset-2"
+              className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-lg bg-(--color-primary) px-4 text-xs sm:text-sm font-extrabold text-(--color-on-primary) whitespace-nowrap shadow-xs transition-all hover:brightness-108 cursor-pointer active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--color-primary)"
             >
-              {needsCustomizeModal && (
+              {needsCustomizeModal ? (
                 <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              ) : (
+                <Plus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               )}
               <span>
-                {qty > 0
-                  ? t('templates.inCart', { count: qty })
-                  : t('templates.addWithPrice', {
-                      price: formatCurrencyPrice(displayPrice, currencyLabel),
-                    })}
+                {needsCustomizeModal ? t('templates.customizeAdd') : t('templates.add')}
               </span>
+              {qty > 0 && (
+                <span className="inline-flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-black/25 px-1 text-[10px] font-extrabold tabular-nums">
+                  {qty}
+                </span>
+              )}
             </button>
           )}
         </div>

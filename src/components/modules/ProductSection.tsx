@@ -96,51 +96,51 @@ function ProductSection({
   }
 
   return (
-    <section className="flex flex-col gap-6 w-full max-w-7xl mx-auto px-4 sm:px-6">
-      {/* Header – title + controls on same row on large screens */}
-      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2">
+    <section className="flex flex-col gap-4 sm:gap-5 w-full max-w-7xl mx-auto">
+      {/* Header – single balanced row across mobile & desktop */}
+      <div className="flex items-center justify-between gap-2.5">
         <h2
-          className="accent-line font-bold text-2xl leading-8 text-(--color-text-primary)"
+          className="accent-line font-bold text-lg sm:text-2xl leading-tight text-(--color-text-primary) truncate"
           style={{ fontFamily: 'var(--font-display)' }}
         >
           {sectionTitle}
         </h2>
 
-        {/* Controls (count + toggle) – aligned right on mobile, inline on large */}
-        <div className="flex items-center gap-3 justify-end">
+        {/* Controls (count + toggle) – compact inline */}
+        <div className="flex items-center gap-2 shrink-0">
           {showCount && (
-            <span className="badge-count">
+            <span className="badge-count whitespace-nowrap">
               {t('productList.countOf', { count: visibleItems.length, total: products.length })}
             </span>
           )}
 
           {/* Layout Toggle */}
-          <div className="flex items-center rounded-full p-0.5 border border-(--color-border) bg-(--color-surface) shadow-sm">
+          <div className="flex items-center rounded-xl p-0.5 border border-(--color-border) bg-(--color-surface) shadow-xs">
             <button
               type="button"
               onClick={() => setLayout('grid')}
               aria-pressed={layout === 'grid'}
-              className={`focus-ring inline-flex h-10 w-10 items-center justify-center rounded-full transition-colors duration-200 cursor-pointer ${layout === 'grid'
-                  ? 'bg-(--color-primary) text-(--color-text-on-primary) shadow-(--shadow-glow)'
+              className={`focus-ring inline-flex h-9 w-9 items-center justify-center rounded-lg transition-colors duration-200 cursor-pointer ${layout === 'grid'
+                  ? 'bg-(--color-primary) text-(--color-text-on-primary) shadow-xs'
                   : 'text-(--color-text-secondary) hover:text-(--color-primary) hover:bg-(--color-primary)/10'
                 }`}
               aria-label={isRTL ? 'عرض شبكي' : 'Grid view'}
               title={isRTL ? 'عرض شبكي' : 'Grid view'}
             >
-              <LayoutGrid size={18} />
+              <LayoutGrid size={17} />
             </button>
             <button
               type="button"
               onClick={() => setLayout('horizontal')}
               aria-pressed={layout === 'horizontal'}
-              className={`focus-ring inline-flex h-10 w-10 items-center justify-center rounded-full transition-colors duration-200 cursor-pointer ${layout === 'horizontal'
-                  ? 'bg-(--color-primary) text-(--color-text-on-primary) shadow-(--shadow-glow)'
+              className={`focus-ring inline-flex h-9 w-9 items-center justify-center rounded-lg transition-colors duration-200 cursor-pointer ${layout === 'horizontal'
+                  ? 'bg-(--color-primary) text-(--color-text-on-primary) shadow-xs'
                   : 'text-(--color-text-secondary) hover:text-(--color-primary) hover:bg-(--color-primary)/10'
                 }`}
               aria-label={isRTL ? 'عرض أفقي' : 'Horizontal list view'}
               title={isRTL ? 'عرض أفقي' : 'Horizontal list view'}
             >
-              <LayoutList size={18} />
+              <LayoutList size={17} />
             </button>
           </div>
         </div>

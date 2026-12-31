@@ -51,7 +51,7 @@ export function QsrTemplate({
     return (
       <article
         key={product.id}
-        className={`group flex flex-col overflow-hidden rounded-2xl border border-(--color-border) bg-(--color-surface) shadow-sm transition-all duration-200 hover:border-(--color-primary)/55 hover:shadow-md ${
+        className={`group flex flex-col overflow-hidden rounded-2xl border border-(--color-border) bg-(--color-surface) shadow-xs transition-all duration-200 hover:border-(--color-primary)/55 hover:shadow-md ${
           unavailable ? 'opacity-60' : ''
         }`}
       >
@@ -74,13 +74,15 @@ export function QsrTemplate({
             </div>
           )}
 
-          <div className="absolute top-2 inset-s-2 flex flex-wrap items-center gap-1 max-w-[75%]">
+          <div className="pointer-events-none absolute inset-0 bg-linear-to-t from-black/50 via-transparent to-black/15" />
+
+          <div className="absolute top-2 inset-s-2 flex flex-wrap items-center gap-1 max-w-[78%]">
             {discount !== null ? (
-              <span className="rounded-full bg-(--color-danger) px-2.5 py-0.5 text-[11px] font-extrabold text-white shadow-sm">
+              <span className="rounded-md bg-(--color-sale-bg) px-2 py-0.5 text-[11px] font-extrabold text-(--color-sale-text) shadow-sm">
                 {t('templates.saleOff', { percent: discount })}
               </span>
             ) : product.featured ? (
-              <span className="inline-flex items-center gap-1 rounded-full bg-(--color-primary) px-2.5 py-0.5 text-[10px] font-extrabold text-(--color-on-primary) shadow-sm">
+              <span className="inline-flex items-center gap-1 rounded-md bg-(--color-primary) px-2 py-0.5 text-[10px] font-extrabold text-(--color-on-primary) shadow-sm">
                 <Flame className="h-3 w-3 shrink-0" aria-hidden="true" />
                 <span className="truncate">{t('home.bestSeller')}</span>
               </span>
@@ -88,13 +90,14 @@ export function QsrTemplate({
           </div>
 
           {ratingNum > 0 && (
-            <span className="absolute bottom-2 inset-e-2 inline-flex items-center gap-1 rounded-lg bg-(--color-surface)/94 px-2 py-0.5 text-xs font-bold text-(--color-text-primary) backdrop-blur-sm shadow-xs">
-              <Star className="h-3 w-3 fill-(--color-warning) text-(--color-warning)" aria-hidden="true" />
+            <span className="absolute bottom-2 inset-e-2 inline-flex items-center gap-1 rounded-md bg-black/68 px-2 py-0.5 text-[11px] font-bold text-white backdrop-blur-md">
+              <Star className="h-3 w-3 fill-amber-400 text-amber-400" aria-hidden="true" />
               <span className="tabular-nums">{product.rating}</span>
             </span>
           )}
         </button>
 
+        {/* Uniform Vertical Anatomy — Pixel-Aligned Price & Full-Width CTA Across Every Sibling Card */}
         <div className="flex flex-1 flex-col justify-between gap-2.5 p-3">
           <button
             type="button"
@@ -111,15 +114,15 @@ export function QsrTemplate({
             )}
           </button>
 
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-(--color-border)/50">
-            <div className="flex flex-col min-w-0">
+          <div className="mt-auto space-y-2 pt-2 border-t border-(--color-border)/50">
+            <div className="flex items-baseline gap-1.5 min-w-0">
               <span className="text-sm sm:text-base font-extrabold tabular-nums text-(--color-text-primary) whitespace-nowrap">
                 {numericPrice > 0
                   ? formatCurrencyPrice(numericPrice, currencyLabel)
                   : t('productPage.noPrice')}
               </span>
               {discount !== null && product.compareAtPrice && (
-                <span className="text-[11px] line-through tabular-nums text-(--color-text-muted) whitespace-nowrap">
+                <span className="text-xs line-through tabular-nums text-(--color-text-muted) whitespace-nowrap">
                   {formatCurrencyPrice(product.compareAtPrice, currencyLabel)}
                 </span>
               )}
@@ -131,7 +134,8 @@ export function QsrTemplate({
               hasCustomizations={hasCustomizations}
               unavailable={unavailable}
               variant="primary"
-              pillLabel={hasCustomizations ? t('templates.customizeAdd') : undefined}
+              fullWidth
+              pillLabel={hasCustomizations ? t('templates.customizeAdd') : t('templates.add')}
               onAdd={() => addSimpleProduct(product)}
               onDecrement={() => decrementSimpleProduct(product.id)}
               onCustomize={() => onQuickCustomize(product)}
@@ -178,14 +182,14 @@ export function QsrTemplate({
                     {t('templates.itemsCount', { count: items.length })}
                   </span>
                 </div>
-                <div className="grid grid-cols-1 min-[350px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
+                <div className="grid grid-cols-1 min-[340px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
                   {items.map(renderQsrCard)}
                 </div>
               </div>
             ))}
           </div>
         ) : (
-          <div className="grid grid-cols-1 min-[350px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
+          <div className="grid grid-cols-1 min-[340px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
             {filteredProducts.map(renderQsrCard)}
           </div>
         )}

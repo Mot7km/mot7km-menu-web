@@ -11,6 +11,7 @@ import { TemplateEmptyState } from '@/templates/shared/TemplateEmptyState';
 import { TemplateQuantityControl } from '@/templates/shared/TemplateQuantityControl';
 import { TemplateStickyControls } from '@/templates/shared/TemplateStickyControls';
 import {
+  getDiscountPercent,
   getEffectiveVariants,
   groupProductsByCategory,
   hasExtraCustomizationsBeyondSize,
@@ -148,6 +149,7 @@ export function CafeTemplate({
     const variants = getEffectiveVariants(product, locale).slice(0, 3);
     const qty = getProductQty(product.id);
     const numericPrice = parseNumericPrice(product.price);
+    const discount = getDiscountPercent(numericPrice, product.compareAtPrice);
     const hasCustomizations = Boolean(product.customizationOptions?.length);
     const needsCustomizeModalForSize = hasExtraCustomizationsBeyondSize(product);
     const unavailable = product.isAvailable === false;
@@ -155,7 +157,7 @@ export function CafeTemplate({
     return (
       <article
         key={product.id}
-        className={`flex flex-col justify-between gap-3 rounded-2xl border border-(--color-border) bg-(--color-surface) p-3.5 sm:p-4 shadow-xs transition-colors hover:border-(--color-primary)/50 ${
+        className={`flex flex-col justify-between gap-3 rounded-2xl border border-(--color-border) bg-(--color-surface) p-3.5 shadow-xs transition-colors hover:border-(--color-primary)/50 ${
           unavailable ? 'opacity-55' : ''
         }`}
       >
@@ -164,14 +166,14 @@ export function CafeTemplate({
             <button
               type="button"
               onClick={() => onOpenProduct(product.id)}
-              className="relative h-16 w-16 sm:h-18 sm:w-18 shrink-0 overflow-hidden rounded-2xl border border-(--color-border)/60 bg-(--color-surface-subtle) cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--color-primary)"
+              className="relative h-20 w-20 shrink-0 overflow-hidden rounded-xl border border-(--color-border)/60 bg-(--color-surface-subtle) cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--color-primary)"
             >
               {product.image ? (
                 <Image
                   src={product.image}
                   alt={product.name}
                   fill
-                  sizes="(max-width: 640px) 64px, 72px"
+                  sizes="80px"
                   className="object-cover"
                 />
               ) : (
@@ -179,58 +181,74 @@ export function CafeTemplate({
                   <Coffee className="h-5 w-5" aria-hidden="true" />
                 </div>
               )}
+
+              {discount !== null && (
+                <span
+                  dir="ltr"
+                  className="absolute top-1 inset-s-1 rounded-md bg-(--color-sale-bg) px-1.5 py-0.5 text-[10px] font-extrabold text-(--color-sale-text) shadow-sm"
+                >
+                  -{discount}%
+                </span>
+              )}
             </button>
           )}
 
-          <div className="min-w-0 flex-1">
-            <div className="flex items-start justify-between gap-2">
-              <button
-                type="button"
-                onClick={() => onOpenProduct(product.id)}
-                className="min-w-0 flex-1 text-start cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--color-primary) rounded-lg"
-              >
-                <h3 className="text-sm sm:text-base font-bold text-(--color-text-primary) leading-snug line-clamp-2">
-                  {product.name}
-                </h3>
-                {product.description && (
-                  <p className="mt-0.5 text-xs text-(--color-text-secondary) leading-relaxed line-clamp-2">
-                    {product.description}
-                  </p>
-                )}
-              </button>
+          {/* Full width for title & description — NEVER squished by side price/button columns! */}
+          <div className="flex min-w-0 flex-1 flex-col justify-between gap-2">
+            <button
+              type="button"
+              onClick={() => onOpenProduct(product.id)}
+              className="min-w-0 text-start cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--color-primary) rounded-lg"
+            >
+              <h3 className="text-sm sm:text-base font-extrabold text-(--color-text-primary) leading-snug line-clamp-2">
+                {product.name}
+              </h3>
+              {product.description && (
+                <p className="mt-0.5 text-xs text-(--color-text-secondary) leading-relaxed line-clamp-2">
+                  {product.description}
+                </p>
+              )}
+              {product.calories ? (
+                <span className="mt-1 inline-block text-[11px] font-medium text-(--color-text-muted) tabular-nums">
+                  {t('templates.calories', { count: product.calories })}
+                </span>
+              ) : null}
+            </button>
 
-              {/* When there are no size pills, keep price + add button right-aligned cleanly */}
-              {variants.length === 0 && (
-                <div className="flex items-center gap-2 shrink-0">
-                  <span className="text-sm font-extrabold tabular-nums text-(--color-text-primary) whitespace-nowrap">
+            {variants.length === 0 && (
+              <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-(--color-border)/45">
+                <div className="flex items-baseline gap-1.5 min-w-0">
+                  <span className="text-sm sm:text-base font-extrabold tabular-nums text-(--color-text-primary) whitespace-nowrap">
                     {numericPrice > 0
                       ? formatCurrencyPrice(numericPrice, currencyLabel)
                       : t('productPage.noPrice')}
                   </span>
-                  <TemplateQuantityControl
-                    productName={product.name}
-                    qty={qty}
-                    hasCustomizations={hasCustomizations}
-                    unavailable={unavailable}
-                    onAdd={() => addSimpleProduct(product)}
-                    onDecrement={() => decrementSimpleProduct(product.id)}
-                    onCustomize={() => onQuickCustomize(product)}
-                  />
+                  {discount !== null && product.compareAtPrice && (
+                    <span className="text-xs line-through tabular-nums text-(--color-text-muted) whitespace-nowrap">
+                      {formatCurrencyPrice(product.compareAtPrice, currencyLabel)}
+                    </span>
+                  )}
                 </div>
-              )}
-            </div>
 
-            {product.calories ? (
-              <span className="mt-1 inline-block text-[11px] font-medium text-(--color-text-muted) tabular-nums">
-                {t('templates.calories', { count: product.calories })}
-              </span>
-            ) : null}
+                <TemplateQuantityControl
+                  productName={product.name}
+                  qty={qty}
+                  hasCustomizations={hasCustomizations}
+                  unavailable={unavailable}
+                  variant="primary"
+                  pillLabel={hasCustomizations ? t('templates.customizeAdd') : undefined}
+                  onAdd={() => addSimpleProduct(product)}
+                  onDecrement={() => decrementSimpleProduct(product.id)}
+                  onCustomize={() => onQuickCustomize(product)}
+                />
+              </div>
+            )}
           </div>
         </div>
 
-        {/* Dedicated Full-Width Responsive Size Bar (Never crushes drink titles on 320–390px!) */}
+        {/* Dedicated Full-Width Responsive Size Bar (when S/M/L variants exist) */}
         {variants.length > 0 && (
-          <div className="pt-1 border-t border-(--color-border)/50">
+          <div className="pt-2 border-t border-(--color-border)/50">
             {unavailable ? (
               <span className="text-xs font-semibold text-(--color-text-secondary)">
                 {t('templates.unavailable')}
@@ -255,7 +273,7 @@ export function CafeTemplate({
                             addVariantProduct(product, sizeKey, variant);
                           }
                         }}
-                        className={`flex min-h-11 w-full items-center justify-between gap-1 rounded-xl border px-2.5 py-1.5 text-xs transition-colors cursor-pointer active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--color-primary) ${
+                        className={`flex h-10 w-full items-center justify-between gap-1 rounded-lg border px-2.5 text-xs transition-colors cursor-pointer active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--color-primary) ${
                           vQty > 0
                             ? 'border-transparent bg-(--color-primary) text-(--color-on-primary) shadow-xs'
                             : 'border-(--color-border) bg-(--color-surface-subtle) text-(--color-text-primary) hover:border-(--color-primary)'
@@ -280,7 +298,7 @@ export function CafeTemplate({
                           onClick={() =>
                             decrementVariantProduct(product.id, sizeKey, variant.displayLabel)
                           }
-                          className="absolute -top-2 -inset-s-1 z-10 flex h-5 w-5 items-center justify-center rounded-full bg-(--color-surface) border border-(--color-border-strong) text-(--color-text-primary) shadow-sm cursor-pointer hover:bg-(--color-danger) hover:text-white"
+                          className="absolute -top-2 -inset-s-1 z-10 flex h-5 w-5 items-center justify-center rounded-full bg-(--color-surface) border border-(--color-border-strong) text-(--color-text-primary) shadow-sm cursor-pointer hover:bg-(--color-sale-bg) hover:text-white"
                         >
                           <Minus className="h-2.5 w-2.5" aria-hidden="true" />
                         </button>

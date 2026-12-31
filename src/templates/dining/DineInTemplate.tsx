@@ -266,15 +266,15 @@ export function DineInTemplate({
                           </button>
                         </div>
 
-                        <div className="flex items-center justify-between gap-2 pt-1">
-                          <div className="flex items-baseline gap-1.5">
-                            <span className="text-sm sm:text-base font-extrabold tabular-nums text-(--color-text-primary)">
+                        <div className="flex items-center justify-between gap-2 pt-2 border-t border-(--color-border)/45">
+                          <div className="flex flex-col min-w-0">
+                            <span className="text-sm sm:text-base font-extrabold tabular-nums text-(--color-text-primary) whitespace-nowrap">
                               {numericPrice > 0
                                 ? formatCurrencyPrice(numericPrice, currencyLabel)
                                 : t('productPage.noPrice')}
                             </span>
                             {discount !== null && product.compareAtPrice && (
-                              <span className="text-xs line-through tabular-nums text-(--color-text-muted)">
+                              <span className="text-[11px] line-through tabular-nums text-(--color-text-muted) whitespace-nowrap">
                                 {formatCurrencyPrice(product.compareAtPrice, currencyLabel)}
                               </span>
                             )}
@@ -300,7 +300,7 @@ export function DineInTemplate({
                         <button
                           type="button"
                           onClick={() => onOpenProduct(product.id)}
-                          className="relative h-24 w-24 sm:h-28 sm:w-28 shrink-0 self-center overflow-hidden rounded-2xl bg-(--color-surface-subtle) border border-(--color-border)/60 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--color-primary)"
+                          className="relative h-24 w-24 sm:h-28 sm:w-28 shrink-0 self-start overflow-hidden rounded-xl bg-(--color-surface-subtle) border border-(--color-border)/60 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--color-primary)"
                         >
                           {product.image ? (
                             <Image
@@ -317,7 +317,10 @@ export function DineInTemplate({
                           )}
 
                           {discount !== null && (
-                            <span className="absolute top-1.5 inset-s-1.5 rounded-md bg-(--color-danger) px-1.5 py-0.5 text-[10px] font-bold text-white shadow-xs">
+                            <span
+                              dir="ltr"
+                              className="absolute top-1.5 inset-s-1.5 rounded-md bg-(--color-sale-bg) px-1.5 py-0.5 text-[10px] font-extrabold text-(--color-sale-text) shadow-sm"
+                            >
                               -{discount}%
                             </span>
                           )}

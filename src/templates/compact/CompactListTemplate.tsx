@@ -236,7 +236,7 @@ export function CompactListTemplate({
                                           match.displayLabel
                                         )
                                       }
-                                      className="absolute -top-2 -inset-s-1 z-10 flex h-5 w-5 items-center justify-center rounded-full bg-(--color-surface) border border-(--color-border-strong) text-(--color-text-primary) shadow-sm cursor-pointer hover:bg-(--color-danger) hover:text-white"
+                                      className="absolute -top-2 -inset-s-1 z-10 flex h-5 w-5 items-center justify-center rounded-full bg-(--color-surface) border border-(--color-border-strong) text-(--color-text-primary) shadow-sm cursor-pointer hover:bg-(--color-sale-bg) hover:text-white"
                                     >
                                       <Minus className="h-2.5 w-2.5" aria-hidden="true" />
                                     </button>
